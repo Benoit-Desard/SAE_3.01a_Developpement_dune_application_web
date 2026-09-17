@@ -83,3 +83,17 @@ CREATE TABLE SE_PRODUIRE (
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
+
+CREATE TABLE FESTIVAL (
+    id_festival INT PRIMARY KEY,
+    nom_festival VARCHAR(100) NOT NULL,
+    date_debut_festival DATE,
+    date_fin_festival DATE
+);
+
+CREATE TABLE SE_DEROULER (
+    id_festival INT,
+    id_evenement INT,
+    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
+    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement)
+);
