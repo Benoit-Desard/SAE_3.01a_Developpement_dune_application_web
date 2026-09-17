@@ -107,3 +107,10 @@ CREATE TABLE BILLET (
     FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
     FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
 );
+
+CREATE TABLE SE_PREINSCRIRE (
+    id_evenement INT,
+    id_spectateur INT,
+    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
+    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
+);
