@@ -36,3 +36,12 @@ CREATE TABLE HEBERGEMENT (
     nom_hebergement VARCHAR(100) NOT NULL,
     capacite_max INT NOT NULL
 );
+
+CREATE TABLE HABITER (
+    id_hebergement INT,
+    id_groupe INT,
+    date_hab DATE,
+    nb_places_occu INT,
+    FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
+);
