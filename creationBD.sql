@@ -45,3 +45,17 @@ CREATE TABLE HABITER (
     FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
+
+CREATE TABLE SPECTATEUR (
+    id_spectateur INT PRIMARY KEY,
+    nom_spectateur VARCHAR(50) NOT NULL,
+    prenom_spectateur VARCHAR(50) NOT NULL,
+    email_spectateur VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE ENREGISTRER (
+    id_spectateur INT,
+    id_groupe INT,
+    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
+);
