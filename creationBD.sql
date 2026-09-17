@@ -97,3 +97,13 @@ CREATE TABLE SE_DEROULER (
     FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement)
 );
+
+CREATE TABLE BILLET (
+    id_billet INT PRIMARY KEY,
+    id_festival INT,
+    id_spectateur INT,
+    type_billet VARCHAR(50) NOT NULL,
+    prix DECIMAL NOT NULL,
+    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
+    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
+);
