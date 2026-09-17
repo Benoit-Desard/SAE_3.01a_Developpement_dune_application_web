@@ -59,3 +59,13 @@ CREATE TABLE ENREGISTRER (
     FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
+
+CREATE TABLE EVENEMENT (
+    id_evenement INT PRIMARY KEY,
+    nom_evenement VARCHAR(100) NOT NULL,
+    date_debut_evenement DATETIME,
+    duree INT,
+    est_gratuit BOOLEAN,
+    necessite_preinscription BOOLEAN,
+    est_public BOOLEAN
+);
