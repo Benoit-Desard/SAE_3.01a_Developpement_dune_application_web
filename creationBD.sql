@@ -9,3 +9,10 @@ CREATE TABLE GROUPE (
     temps_montage TIME,
     temps_demontage TIME
 );
+
+CREATE TABLE MEMBRE (
+    id_membre INT PRIMARY KEY,
+    nom_membre VARCHAR(50) NOT NULL,
+    prenom_membre VARCHAR(50) NOT NULL,
+    instrument_membre VARCHAR(50) NOT NULL
+);
