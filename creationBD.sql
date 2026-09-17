@@ -31,3 +31,8 @@ CREATE TABLE TYPER (
     FOREIGN KEY (id_musicale) REFERENCES STYLE_MUSICAL(id_musicale)
 );
 
+CREATE TABLE HEBERGEMENT (
+    id_hebergement INT PRIMARY KEY,
+    nom_hebergement VARCHAR(100) NOT NULL,
+    capacite_max INT NOT NULL
+);
