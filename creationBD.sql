@@ -24,7 +24,7 @@ CREATE TABLE STYLE_MUSICAL (
     nom_style VARCHAR(50) NOT NULL
 );
 
-CREATE TABLE TYPER (
+CREATE TABLE AVOIR_TYPE (
     id_groupe INT,
     id_musicale INT,
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
@@ -60,12 +60,26 @@ CREATE TABLE ENREGISTRER (
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
+CREATE TABLE LIEU (
+    id_lieu INT PRIMARY KEY,
+    nom_lieu VARCHAR(100) NOT NULL
+);
+
 CREATE TABLE EVENEMENT (
     id_evenement INT PRIMARY KEY,
+    id_lieu INT,
     nom_evenement VARCHAR(100) NOT NULL,
     date_debut_evenement DATETIME,
     duree INT,
     est_gratuit BOOLEAN,
     necessite_preinscription BOOLEAN,
-    est_public BOOLEAN
+    est_public BOOLEAN,
+    FOREIGN KEY (id_lieu) REFERENCES LIEU(id_lieu)
+);
+
+CREATE TABLE SE_PRODUIRE (
+    id_evenement INT,
+    id_groupe INT,
+    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
