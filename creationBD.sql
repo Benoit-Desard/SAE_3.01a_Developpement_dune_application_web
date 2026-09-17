@@ -12,7 +12,22 @@ CREATE TABLE GROUPE (
 
 CREATE TABLE MEMBRE (
     id_membre INT PRIMARY KEY,
+    id_groupe INT,
     nom_membre VARCHAR(50) NOT NULL,
     prenom_membre VARCHAR(50) NOT NULL,
-    instrument_membre VARCHAR(50) NOT NULL
+    instrument_membre VARCHAR(50) NOT NULL,
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
+
+CREATE TABLE STYLE_MUSICAL (
+    id_musicale INT PRIMARY KEY,
+    nom_style VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE TYPER (
+    id_groupe INT,
+    id_musicale INT,
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
+    FOREIGN KEY (id_musicale) REFERENCES STYLE_MUSICAL(id_musicale)
+);
+
