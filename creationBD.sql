@@ -6,6 +6,7 @@ CREATE TABLE GROUPE (
     lien_reseaux_grp VARCHAR(1000),
     lien_videos_grp VARCHAR(1000),
     date_heure_arrive_grp DATETIME,
+    date_heure_depart_grp DATETIME,
     temps_montage TIME,
     temps_demontage TIME
 );
@@ -21,12 +22,15 @@ CREATE TABLE MEMBRE (
 
 CREATE TABLE STYLE_MUSICAL (
     id_musicale INT PRIMARY KEY,
-    nom_style VARCHAR(50) NOT NULL
+    nom_style VARCHAR(50) NOT NULL,
+    id_style_parent INT,
+    FOREIGN KEY (id_style_parent) REFERENCES STYLE_MUSICAL(id_musicale)
 );
 
 CREATE TABLE AVOIR_TYPE (
     id_groupe INT,
     id_musicale INT,
+    PRIMARY KEY (id_groupe, id_musicale),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
     FOREIGN KEY (id_musicale) REFERENCES STYLE_MUSICAL(id_musicale)
 );
@@ -42,6 +46,7 @@ CREATE TABLE HABITER (
     id_groupe INT,
     date_hab DATE,
     nb_places_occu INT,
+    PRIMARY KEY (id_hebergement, id_groupe),
     FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
@@ -56,13 +61,15 @@ CREATE TABLE SPECTATEUR (
 CREATE TABLE ENREGISTRER (
     id_spectateur INT,
     id_groupe INT,
+    PRIMARY KEY (id_spectateur, id_groupe),
     FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
 CREATE TABLE LIEU (
     id_lieu INT PRIMARY KEY,
-    nom_lieu VARCHAR(100) NOT NULL
+    nom_lieu VARCHAR(100) NOT NULL,
+    jauge_max INT NOT NULL
 );
 
 CREATE TABLE EVENEMENT (
@@ -80,6 +87,7 @@ CREATE TABLE EVENEMENT (
 CREATE TABLE SE_PRODUIRE (
     id_evenement INT,
     id_groupe INT,
+    PRIMARY KEY (id_evenement, id_groupe),
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
@@ -94,6 +102,7 @@ CREATE TABLE FESTIVAL (
 CREATE TABLE SE_DEROULER (
     id_festival INT,
     id_evenement INT,
+    PRIMARY KEY (id_festival, id_evenement),
     FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement)
 );
