@@ -46,7 +46,7 @@ CREATE TABLE HABITER (
     id_groupe INT,
     date_hab DATE,
     nb_places_occu INT,
-    PRIMARY KEY (id_hebergement, id_groupe),
+    PRIMARY KEY (id_hebergement, id_groupe, date_hab),
     FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
