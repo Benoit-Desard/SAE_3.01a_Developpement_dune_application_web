@@ -1,10 +1,10 @@
 # SAE_3.01a_Developpement_dune_application_web
 
 ## Groupe H :
-Esus Crouet
-Raphaël LeBihan
-Benoît Desard
-Evan Fevrier
+Esus Crouet  
+Raphaël LeBihan  
+Benoît Desard  
+Evan Fevrier  
 
 ## Suivit du projet : 
 | Date | Progression | Participants |
@@ -12,3 +12,7 @@ Evan Fevrier
 | 14/09/2026 | Réalisation du MCD et des DF | Tous le groupe |
 | 17/09/2026 | Réalisation du script de création de la BD | Raphaël |
 | 17/09/2026 | Réalisation du script de destruction des tables | Evan |
+| 24/09/2026 | Refonte du MCD | Benoît |
+| 24/09/2026 | Refonte du script de destruction des tables | Evan |
+| 24/09/2026 | Refonte du script de création de la BD | Raphaël |
+| 24/09/2026 | Refonte des DF | Esus |
