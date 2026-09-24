@@ -130,3 +130,22 @@ CREATE TABLE DATE_BILLET(
     date_fin DATE NOT NULL
 );
 
+CREATE TABLE GERANT_GROUPE(
+    id_gerant int PRIMARY KEY,
+    mdp_gerant_g VARCHAR(100) NOT NULL,
+    FOREIGN KEY (id_gerant) REFERENCES UTILISATEUR(id_utilisateur)
+);
+
+CREATE TABLE SPECTATEUR(
+    id_spectateur int,
+    mdp_spectateur VARCHAR(100) NOT NULL,
+    FOREIGN KEY (id_spectateur) REFERENCES UTILISATEUR(id_utilisateur)
+);
+
+
+CREATE TABLE ORGANISATEUR(
+    id_organisateur int PRIMARY KEY,
+    mdp_organisateur VARCHAR(100) NOT NULL,
+    FOREIGN KEY (id_organisateur) REFERENCES UTILISATEUR(id_utilisateur)
+);
+
