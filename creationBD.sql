@@ -1,38 +1,41 @@
 CREATE TABLE GROUPE (
     id_groupe INT PRIMARY KEY,
     nom_groupe VARCHAR(50) NOT NULL,
+    email_groupe VARCHAR(100) NOT NULL,
     description_groupe VARCHAR(1000),
     photos_groupe VARCHAR(1000),
     lien_reseaux_grp VARCHAR(1000),
-    lien_videos_grp VARCHAR(1000),
-    date_heure_arrive_grp DATETIME,
-    date_heure_depart_grp DATETIME,
-    temps_montage TIME,
-    temps_demontage TIME
+    lien_videos_grp VARCHAR(1000)
 );
 
 CREATE TABLE MEMBRE (
     id_membre INT PRIMARY KEY,
-    id_groupe INT,
     nom_membre VARCHAR(50) NOT NULL,
     prenom_membre VARCHAR(50) NOT NULL,
-    instrument_membre VARCHAR(50) NOT NULL,
-    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
+    instrument_membre VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE APPARTENIR (
+    id_groupe INT,
+    id_membre INT,
+    PRIMARY KEY (id_groupe, id_membre),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
+    FOREIGN KEY (id_membre) REFERENCES MEMBRE(id_membre)
 );
 
 CREATE TABLE STYLE_MUSICAL (
-    id_musicale INT PRIMARY KEY,
+    id_style_musical INT PRIMARY KEY,
     nom_style VARCHAR(50) NOT NULL,
-    id_style_parent INT,
-    FOREIGN KEY (id_style_parent) REFERENCES STYLE_MUSICAL(id_musicale)
+    id_style_musical_parent INT,
+    FOREIGN KEY (id_style_musical_parent) REFERENCES STYLE_MUSICAL(id_style_musical)
 );
 
 CREATE TABLE AVOIR_TYPE (
     id_groupe INT,
-    id_musicale INT,
-    PRIMARY KEY (id_groupe, id_musicale),
+    id_style_musical INT,
+    PRIMARY KEY (id_groupe, id_style_musical),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
-    FOREIGN KEY (id_musicale) REFERENCES STYLE_MUSICAL(id_musicale)
+    FOREIGN KEY (id_style_musical) REFERENCES STYLE_MUSICAL(id_style_musical)
 );
 
 CREATE TABLE HEBERGEMENT (
@@ -44,25 +47,32 @@ CREATE TABLE HEBERGEMENT (
 CREATE TABLE HABITER (
     id_hebergement INT,
     id_groupe INT,
-    date_hab DATE,
+    date_hab DATE NOT NULL,
     nb_places_occu INT,
-    PRIMARY KEY (id_hebergement, id_groupe, date_hab),
+    PRIMARY KEY (id_hebergement, id_groupe),
     FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
-CREATE TABLE SPECTATEUR (
-    id_spectateur INT PRIMARY KEY,
-    nom_spectateur VARCHAR(50) NOT NULL,
-    prenom_spectateur VARCHAR(50) NOT NULL,
-    email_spectateur VARCHAR(100) NOT NULL
+CREATE TABLE EVENEMENT (
+    id_evenement INT PRIMARY KEY,
+    id_lieu INT,
+    nom_evenement VARCHAR(100) NOT NULL,
+    date_debut_evenement DATE NOT NULL,
+    duree TIME NOT NULL,
+    est_gratuit BOOLEAN NOT NULL,
+    necessite_preinscription BOOLEAN NOT NULL,
+    est_public BOOLEAN NOT NULL,
+    FOREIGN KEY (id_lieu) REFERENCES LIEU(id_lieu)
 );
 
-CREATE TABLE ENREGISTRER (
-    id_spectateur INT,
+CREATE TABLE SE_PRODUIRE (
+    id_evenement INT,
     id_groupe INT,
-    PRIMARY KEY (id_spectateur, id_groupe),
-    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur),
+    temps_montage TIME,
+    temps_demontage TIME,
+    PRIMARY KEY (id_evenement, id_groupe),
+    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
@@ -72,34 +82,14 @@ CREATE TABLE LIEU (
     jauge_max INT NOT NULL
 );
 
-CREATE TABLE EVENEMENT (
-    id_evenement INT PRIMARY KEY,
-    id_lieu INT,
-    nom_evenement VARCHAR(100) NOT NULL,
-    date_debut_evenement DATETIME,
-    duree INT,
-    est_gratuit BOOLEAN,
-    necessite_preinscription BOOLEAN,
-    est_public BOOLEAN,
-    FOREIGN KEY (id_lieu) REFERENCES LIEU(id_lieu)
-);
-
-CREATE TABLE SE_PRODUIRE (
-    id_evenement INT,
-    id_groupe INT,
-    PRIMARY KEY (id_evenement, id_groupe),
-    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
-    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
-);
-
 CREATE TABLE FESTIVAL (
     id_festival INT PRIMARY KEY,
     nom_festival VARCHAR(100) NOT NULL,
-    date_debut_festival DATE,
-    date_fin_festival DATE
+    date_debut_festival DATETIME NOT NULL,
+    date_fin_festival DATETIME NOT NULL
 );
 
-CREATE TABLE SE_DEROULER (
+CREATE TABLE SE_DEROULER(
     id_festival INT,
     id_evenement INT,
     PRIMARY KEY (id_festival, id_evenement),
@@ -107,19 +97,36 @@ CREATE TABLE SE_DEROULER (
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement)
 );
 
-CREATE TABLE BILLET (
-    id_billet INT PRIMARY KEY,
+CREATE TABLE PARTICIPER(
+    id_groupe INT,
     id_festival INT,
-    id_spectateur INT,
-    type_billet VARCHAR(50) NOT NULL,
-    prix DECIMAL NOT NULL,
-    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
-    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
+    date_heure_arrive_grp DATETIME NOT NULL,
+    date_heure_depart_grp DATETIME NOT NULL,
+    PRIMARY KEY (id_groupe, id_festival),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
+    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival)
 );
 
-CREATE TABLE SE_PREINSCRIRE (
-    id_evenement INT,
-    id_spectateur INT,
-    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
-    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
+CREATE TABLE UTILISATEUR(
+    id_utilisateur INT PRIMARY KEY,
+    nom_utilisateur VARCHAR(100) NOT NULL,
+    prenom_utilisateur VARCHAR(100) NOT NULL,
+    email_utilisateur VARCHAR(100) NOT NULL
 );
+
+CREATE TABLE BILLET(
+    id_billet INT PRIMARY KEY,
+    id_festival INT,
+    id_utilisateur INT,
+    type_billet VARCHAR(50) NOT NULL,
+    prix Float,
+    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
+    FOREIGN KEY (id_utilisateur) REFERENCES UTILISATEUR(id_utilisateur)
+);
+
+CREATE TABLE DATE_BILLET(
+    id_date_validite INT PRIMARY KEY,
+    date_deb DATE NOT NULL,
+    date_fin DATE NOT NULL
+);
+
