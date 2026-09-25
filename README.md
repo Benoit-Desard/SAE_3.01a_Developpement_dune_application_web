@@ -17,3 +17,4 @@ Evan Fevrier
 | 24/09/2026 | Refonte du script de création de la BD | Raphaël |
 | 24/09/2026 | Refonte des DF | Esus |
 | 24/09/2026 | Actualisation du script d'insertion de la BD | Benoît |
+| 25/06/2026 | Actualisation du script de creation, insertion et destruction de la BD suivant certaines choses manquantes (voir commits) | Benoît |
