@@ -4,31 +4,37 @@ INSERT INTO GROUPE (id_groupe, nom_groupe, email_groupe, description_groupe, pho
 (3, 'The Benoisette Company', 'contact@thebenoisettecompany.com', "Groupe de rock indépendant énergique d'Orléans.", 'https://cdn-images.dzcdn.net/images/artist/b87ca1652ac394f31fa6ec00d1490fc6/1900x1900-000000-81-0-0.jpg', 'https://instagram.com/thebenoisettecompany', 'https://youtube.com/watch?v=live3'),
 (4, 'Esus Beats', 'contact@esusbeats.com', 'Collectif hip-hop et sonorités Trap explosives.', 'https://img.20mn.fr/7E_1TPkzR8mtEfXeYVpCyA/1444x920_groupe-rap-nimes-vso', 'https://twitter.com/esusbeats', 'https://youtube.com/watch?v=live4');
 
-INSERT INTO MEMBRE (id_membre, id_groupe, nom_membre, prenom_membre, instrument_membre) VALUES
-(1, 1, 'Fils', 'Jean', 'Synthétiseur / Boîte à rythmes'),
-(2, 1, 'Jacquesson', 'Mikael', 'Synthesizer / Modular FX'),
-(3, 2, 'Yang', 'Xin', 'Basse / Sampler'),
-(4, 2, 'DeBourgPalette', 'Sacha', 'Batterie électronique'),
-(5, 3, 'Chipmunks', 'Alvin', 'Guitare principale / Chant'),
-(6, 3, 'Chipmunks', 'Simon', 'Basse'),
-(7, 3, 'Chipmunks', 'Théodore', 'Batterie'),
-(8, 4, 'Trius', 'Marius', 'Chant / MC'),
-(9, 4, 'Maximus', 'Arthus', 'DJ / Platines');
+INSERT INTO MEMBRE (id_membre, nom_membre, prenom_membre, instrument_membre) VALUES
+(1, 'Fils', 'Jean', 'Synthétiseur / Boîte à rythmes'),
+(2, 'Jacquesson', 'Mikael', 'Synthesizer / Modular FX'),
+(3, 'Yang', 'Xin', 'Basse / Sampler'),
+(4, 'DeBourgPalette', 'Sacha', 'Batterie électronique'),
+(5, 'Chipmunks', 'Alvin', 'Guitare principale / Chant'),
+(6, 'Chipmunks', 'Simon', 'Basse'),
+(7, 'Chipmunks', 'Théodore', 'Batterie'),
+(8, 'Trius', 'Marius', 'Chant / MC'),
+(9, 'Maximus', 'Arthus', 'DJ / Platines');
+
+INSERT INTO APPARTENIR (id_groupe, id_membre) VALUES
+(1, 1),
+(1, 2),
+(2, 3),
+(2, 4),
+(3, 5),
+(3, 6),
+(3, 7),
+(4, 8),
+(4, 9);
 
 INSERT INTO UTILISATEUR (id_utilisateur, nom_utilisateur, prenom_utilisateur, email_utilisateur) VALUES
-(1, 'Dupont', 'Jean', 'jean.dupont@email.fr');
+(1, 'Dupont', 'Jean', 'jean.dupont@email.fr'),
+(2, 'Guillaume', 'Cleuziou', 'guillaume.cleuziou@email.fr');
 
-INSERT INTO ORGANISATEUR (id_organisateur, nom_utilisateur, prenom_utilisateur, email_utilisateur, mdp_organisateur) VALUES
-(1, 'Guillaume', 'Cleuziou', 'guillaume.cleuziou@email.fr', 'password123');
-
-INSERT INTO ORGANISER (id_organisateur, id_festival) VALUES
-(1, 1);
+INSERT INTO ORGANISATEUR (id_organisateur, mdp_organisateur) VALUES
+(2, 'password123');
 
 INSERT INTO FESTIVAL (id_festival, nom_festival, date_debut_festival, date_fin_festival) VALUES
 (1, "Fest'IUT'O - 2027", '2027-06-25', '2027-06-27');
-
-INSERT INTO BILLET (id_billet, id_festival, id_spectateur, type_billet, prix) VALUES
-(1, 1, 1, 'Pass Complet 3 Jours', 85.00);
 
 INSERT INTO LIEU (id_lieu, nom_lieu, jauge_max) VALUES
 (1, 'Grande Scène Extérieure', 5000),
@@ -37,12 +43,12 @@ INSERT INTO LIEU (id_lieu, nom_lieu, jauge_max) VALUES
 (4, 'Le restaurant universitaire', 600);
 
 INSERT INTO EVENEMENT (id_evenement, id_lieu, nom_evenement, date_debut_evenement, duree, est_gratuit, necessite_preinscription, est_public) VALUES
-(1, 1, 'ElectroScene', '2027-06-25 21:00:00', '02:00:00', FALSE, FALSE, TRUE),
-(2, 2, 'Night Jungle', '2027-06-25 23:30:00', '03:30:00', FALSE, FALSE, TRUE),
-(3, 3, 'Interview en direct ElectroEVan', '2027-06-25 17:00:00', '00:45:00', TRUE, TRUE, TRUE),
-(4, 1, 'Grand Concert The Benoisette Company', '2027-06-26 20:00:00', '03:00:00', FALSE, FALSE, TRUE),
-(5, 2, 'Showcase Exclusif Esus Beats', '2027-06-26 18:00:00', '01:30:00', FALSE, TRUE, TRUE),
-(6, 4, 'Balance technique réservée staff', '2027-06-26 14:00:00', '01:00:00', TRUE, FALSE, FALSE);
+(1, 1, 'ElectroScene', '2027-06-25', '02:00:00', FALSE, FALSE, TRUE),
+(2, 2, 'Night Jungle', '2027-06-25', '03:30:00', FALSE, FALSE, TRUE),
+(3, 3, 'Interview en direct ElectroEVan', '2027-06-25', '00:45:00', TRUE, TRUE, TRUE),
+(4, 1, 'Grand Concert The Benoisette Company', '2027-06-26', '03:00:00', FALSE, FALSE, TRUE),
+(5, 2, 'Showcase Exclusif Esus Beats', '2027-06-26', '01:30:00', FALSE, TRUE, TRUE),
+(6, 4, 'Balance technique réservée staff', '2027-06-26', '01:00:00', TRUE, FALSE, FALSE);
 
 INSERT INTO SE_PRODUIRE (id_evenement, id_groupe, temps_montage, temps_demontage) VALUES
 (1, 1, '01:30:00', '01:00:00'),
@@ -57,7 +63,8 @@ INSERT INTO SE_DEROULER (id_festival, id_evenement) VALUES
 INSERT INTO SPECTATEUR (id_spectateur, mdp_spectateur) VALUES
 (1, 'password789');
 
-INSERT INTO BILLET (id_billet, id_festival, id_spectateur, type_billet, prix) VALUES
+INSERT INTO BILLET (id_billet, id_festival, id_utilisateur, type_billet, prix) VALUES
+(1, 1, 1, 'Pass Complet 3 Jours', 85.00),
 (2, 1, 1, 'Pass VIP', 120.00);
 
 INSERT INTO DATE_BILLET (id_date_validite, date_deb, date_fin) VALUES
@@ -80,7 +87,6 @@ INSERT INTO HEBERGEMENT (id_hebergement, nom_hebergement, capacite_max) VALUES
 INSERT INTO HABITER (id_hebergement, id_groupe, date_hab, nb_places_occu) VALUES
 (1, 1, '2027-06-25', 2),
 (1, 2, '2027-06-25', 2),
-(1, 2, '2027-06-26', 2),
 (2, 3, '2027-06-26', 3),
 (3, 4, '2027-06-26', 2);
 
