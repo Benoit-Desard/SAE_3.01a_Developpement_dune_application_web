@@ -54,6 +54,12 @@ CREATE TABLE HABITER (
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
+CREATE TABLE LIEU (
+    id_lieu INT PRIMARY KEY,
+    nom_lieu VARCHAR(100) NOT NULL,
+    jauge_max INT NOT NULL
+);
+
 CREATE TABLE EVENEMENT (
     id_evenement INT PRIMARY KEY,
     id_lieu INT,
@@ -74,12 +80,6 @@ CREATE TABLE SE_PRODUIRE (
     PRIMARY KEY (id_evenement, id_groupe),
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
-);
-
-CREATE TABLE LIEU (
-    id_lieu INT PRIMARY KEY,
-    nom_lieu VARCHAR(100) NOT NULL,
-    jauge_max INT NOT NULL
 );
 
 CREATE TABLE FESTIVAL (
