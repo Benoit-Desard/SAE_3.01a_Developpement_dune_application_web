@@ -48,11 +48,47 @@ CREATE TABLE HABITER (
     id_hebergement INT,
     id_groupe INT,
     date_hab DATE NOT NULL,
-    nb_places_occu INT,
+    nb_places_occu INT CHECK (nb_places_occu >= 0),
     PRIMARY KEY (id_hebergement, id_groupe),
     FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
+
+DELIMITER |
+
+CREATE TRIGGER verifier_capacite_habiter_insert
+BEFORE INSERT ON HABITER
+FOR EACH ROW
+BEGIN
+    DECLARE capacite INT;
+
+    SELECT capacite_max INTO capacite
+    FROM HEBERGEMENT
+    WHERE id_hebergement = NEW.id_hebergement;
+
+    IF NEW.nb_places_occu IS NOT NULL AND NEW.nb_places_occu > capacite THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le nombre de places occupees depasse la capacite de l'hebergement";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_capacite_habiter_update
+BEFORE UPDATE ON HABITER
+FOR EACH ROW
+BEGIN
+    DECLARE capacite INT;
+
+    SELECT capacite_max INTO capacite
+    FROM HEBERGEMENT
+    WHERE id_hebergement = NEW.id_hebergement;
+
+    IF NEW.nb_places_occu IS NOT NULL AND NEW.nb_places_occu > capacite THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le nombre de places occupees depasse la capacite de l'hebergement";
+    END IF;
+END |
+
+DELIMITER ;
 
 CREATE TABLE LIEU (
     id_lieu INT PRIMARY KEY,
