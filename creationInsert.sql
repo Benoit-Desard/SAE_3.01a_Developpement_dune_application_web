@@ -63,9 +63,9 @@ INSERT INTO SE_DEROULER (id_festival, id_evenement) VALUES
 INSERT INTO SPECTATEUR (id_spectateur, mdp_spectateur) VALUES
 (1, 'password789');
 
-INSERT INTO BILLET (id_billet, id_festival, id_utilisateur, type_billet, prix) VALUES
-(1, 1, 1, 'Pass Complet 3 Jours', 85.00),
-(2, 1, 1, 'Pass VIP', 120.00);
+INSERT INTO BILLET (id_billet, id_festival, id_utilisateur, nom_acheteur, prenom_acheteur, email_acheteur, type_billet, prix) VALUES
+(1, 1, NULL, 'Acheteur', 'Invite', 'acheteur.invite@email.fr', 'Pass Complet 3 Jours', 85.00),
+(2, 1, NULL, 'Acheteur VIP', 'Invite', 'acheteur.vip@email.fr', 'Pass VIP', 120.00);
 
 INSERT INTO DATE_BILLET (id_date_validite, date_deb, date_fin) VALUES
 (1, '2027-06-23', '2027-06-27'),

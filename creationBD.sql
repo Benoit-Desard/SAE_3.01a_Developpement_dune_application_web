@@ -54,42 +54,6 @@ CREATE TABLE HABITER (
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
-DELIMITER |
-
-CREATE TRIGGER verifier_capacite_habiter_insert
-BEFORE INSERT ON HABITER
-FOR EACH ROW
-BEGIN
-    DECLARE capacite INT;
-
-    SELECT capacite_max INTO capacite
-    FROM HEBERGEMENT
-    WHERE id_hebergement = NEW.id_hebergement;
-
-    IF NEW.nb_places_occu IS NOT NULL AND NEW.nb_places_occu > capacite THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "Le nombre de places occupees depasse la capacite de l'hebergement";
-    END IF;
-END |
-
-CREATE TRIGGER verifier_capacite_habiter_update
-BEFORE UPDATE ON HABITER
-FOR EACH ROW
-BEGIN
-    DECLARE capacite INT;
-
-    SELECT capacite_max INTO capacite
-    FROM HEBERGEMENT
-    WHERE id_hebergement = NEW.id_hebergement;
-
-    IF NEW.nb_places_occu IS NOT NULL AND NEW.nb_places_occu > capacite THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "Le nombre de places occupees depasse la capacite de l'hebergement";
-    END IF;
-END |
-
-DELIMITER ;
-
 CREATE TABLE LIEU (
     id_lieu INT PRIMARY KEY,
     nom_lieu VARCHAR(100) NOT NULL,
@@ -154,6 +118,9 @@ CREATE TABLE BILLET(
     id_billet INT PRIMARY KEY,
     id_festival INT,
     id_utilisateur INT,
+    nom_acheteur VARCHAR(100) NOT NULL,
+    prenom_acheteur VARCHAR(100) NOT NULL,
+    email_acheteur VARCHAR(100) NOT NULL,
     type_billet VARCHAR(50) NOT NULL,
     prix Float,
     FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
@@ -185,3 +152,54 @@ CREATE TABLE ORGANISATEUR(
     FOREIGN KEY (id_organisateur) REFERENCES UTILISATEUR(id_utilisateur)
 );
 
+DELIMITER |
+
+CREATE TRIGGER verifier_capacite_habiter_insert
+BEFORE INSERT ON HABITER
+FOR EACH ROW
+BEGIN
+    DECLARE capacite INT;
+
+    SELECT capacite_max INTO capacite
+    FROM HEBERGEMENT
+    WHERE id_hebergement = NEW.id_hebergement;
+
+    IF NEW.nb_places_occu IS NOT NULL AND NEW.nb_places_occu > capacite THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le nombre de places occupees depasse la capacite de l'hebergement";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_capacite_habiter_update
+BEFORE UPDATE ON HABITER
+FOR EACH ROW
+BEGIN
+    DECLARE capacite INT;
+
+    SELECT capacite_max INTO capacite
+    FROM HEBERGEMENT
+    WHERE id_hebergement = NEW.id_hebergement;
+
+    IF NEW.nb_places_occu IS NOT NULL AND NEW.nb_places_occu > capacite THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le nombre de places occupees depasse la capacite de l'hebergement";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_nom_acheteur
+BEFORE INSERT ON BILLET
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT * FROM SPECTATEUR s
+        JOIN UTILISATEUR u ON u.id_utilisateur = s.id_spectateur
+        WHERE u.nom_utilisateur = NEW.nom_acheteur
+        AND u.prenom_utilisateur = NEW.prenom_acheteur
+        AND u.email_utilisateur = NEW.email_acheteur
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "L'acheteur possede deja un compte";
+    END IF;
+END |
+
+DELIMITER ;
