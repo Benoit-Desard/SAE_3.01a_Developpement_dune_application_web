@@ -41,15 +41,15 @@ CREATE TABLE AVOIR_TYPE (
 CREATE TABLE HEBERGEMENT (
     id_hebergement INT PRIMARY KEY,
     nom_hebergement VARCHAR(100) NOT NULL,
-    capacite_max INT NOT NULL
+    capacite_max INT NOT NULL check (capacite_max > 0)
 );
 
 CREATE TABLE HABITER (
     id_hebergement INT,
     id_groupe INT,
-    date_hab DATE NOT NULL,
+    date_hab DATETIME NOT NULL,
     nb_places_occu INT CHECK (nb_places_occu >= 0),
-    PRIMARY KEY (id_hebergement, id_groupe),
+    PRIMARY KEY (id_hebergement, id_groupe, date_hab),
     FOREIGN KEY (id_hebergement) REFERENCES HEBERGEMENT(id_hebergement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
@@ -57,15 +57,15 @@ CREATE TABLE HABITER (
 CREATE TABLE LIEU (
     id_lieu INT PRIMARY KEY,
     nom_lieu VARCHAR(100) NOT NULL,
-    jauge_max INT NOT NULL
+    jauge_max INT NOT NULL check (jauge_max > 0)
 );
 
 CREATE TABLE EVENEMENT (
     id_evenement INT PRIMARY KEY,
     id_lieu INT,
     nom_evenement VARCHAR(100) NOT NULL,
-    date_debut_evenement DATE NOT NULL,
-    duree TIME NOT NULL,
+    date_debut_evenement DATETIME NOT NULL,
+    duree TIME NOT NULL check (duree >= '00:00:00'),
     est_gratuit BOOLEAN NOT NULL,
     necessite_preinscription BOOLEAN NOT NULL,
     est_public BOOLEAN NOT NULL,
@@ -75,8 +75,8 @@ CREATE TABLE EVENEMENT (
 CREATE TABLE SE_PRODUIRE (
     id_evenement INT,
     id_groupe INT,
-    temps_montage TIME,
-    temps_demontage TIME,
+    temps_montage TIME check (temps_montage >= '00:00:00'),
+    temps_demontage TIME check (temps_demontage >= '00:00:00'),
     PRIMARY KEY (id_evenement, id_groupe),
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
@@ -85,7 +85,7 @@ CREATE TABLE SE_PRODUIRE (
 CREATE TABLE FESTIVAL (
     id_festival INT PRIMARY KEY,
     nom_festival VARCHAR(100) NOT NULL,
-    date_debut_festival DATETIME NOT NULL,
+    date_debut_festival DATETIME NOT NULL check (date_debut_festival < date_fin_festival),
     date_fin_festival DATETIME NOT NULL
 );
 
@@ -108,29 +108,34 @@ CREATE TABLE PARTICIPER(
 );
 
 CREATE TABLE UTILISATEUR(
-    id_utilisateur INT PRIMARY KEY,
+    id_utilisateur INT,
     nom_utilisateur VARCHAR(100) NOT NULL,
     prenom_utilisateur VARCHAR(100) NOT NULL,
-    email_utilisateur VARCHAR(100) NOT NULL
-);
-
-CREATE TABLE BILLET(
-    id_billet INT PRIMARY KEY,
-    id_festival INT,
-    id_utilisateur INT,
-    nom_acheteur VARCHAR(100) NOT NULL,
-    prenom_acheteur VARCHAR(100) NOT NULL,
-    email_acheteur VARCHAR(100) NOT NULL,
-    type_billet VARCHAR(50) NOT NULL,
-    prix Float,
-    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
-    FOREIGN KEY (id_utilisateur) REFERENCES UTILISATEUR(id_utilisateur)
+    email_utilisateur VARCHAR(100),
+    PRIMARY KEY (id_utilisateur),
+    UNIQUE (email_utilisateur)
 );
 
 CREATE TABLE DATE_BILLET(
     id_date_validite INT PRIMARY KEY,
     date_deb DATE NOT NULL,
-    date_fin DATE NOT NULL
+    date_fin DATE NOT NULL,
+    CHECK (date_deb <= date_fin)
+);
+
+CREATE TABLE BILLET(
+    id_billet INT PRIMARY KEY,
+    id_festival INT not null,
+    id_utilisateur INT not null,
+    nom_acheteur VARCHAR(100) NOT NULL,
+    prenom_acheteur VARCHAR(100) NOT NULL,
+    email_acheteur VARCHAR(100) NOT NULL,
+    type_billet VARCHAR(50) NOT NULL,
+    prix Float Check (prix >= 0),
+    id_date_validite INT,
+    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival),
+    FOREIGN KEY (id_utilisateur) REFERENCES UTILISATEUR(id_utilisateur),
+    FOREIGN KEY (id_date_validite) REFERENCES DATE_BILLET(id_date_validite)
 );
 
 CREATE TABLE GERANT_GROUPE(
@@ -140,7 +145,7 @@ CREATE TABLE GERANT_GROUPE(
 );
 
 CREATE TABLE SPECTATEUR(
-    id_spectateur int,
+    id_spectateur int PRIMARY KEY,
     mdp_spectateur VARCHAR(100) NOT NULL,
     FOREIGN KEY (id_spectateur) REFERENCES UTILISATEUR(id_utilisateur)
 );
@@ -150,6 +155,22 @@ CREATE TABLE ORGANISATEUR(
     id_organisateur int PRIMARY KEY,
     mdp_organisateur VARCHAR(100) NOT NULL,
     FOREIGN KEY (id_organisateur) REFERENCES UTILISATEUR(id_utilisateur)
+);
+
+CREATE TABLE ENREGISTRER(
+    id_groupe INT,
+    id_spectateur INT,
+    PRIMARY KEY (id_groupe, id_spectateur),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
+    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
+);
+
+CREATE TABLE SE_PREINSCRIRE(
+    id_evenement INT,
+    id_spectateur INT,
+    PRIMARY KEY (id_evenement, id_spectateur),
+    FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement),
+    FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
 );
 
 DELIMITER |
@@ -200,6 +221,259 @@ BEGIN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = "L'acheteur possede deja un compte";
     END IF;
+END |
+
+CREATE TRIGGER verifier_nom_acheteur
+BEFORE UPDATE ON BILLET
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT * FROM SPECTATEUR s
+        JOIN UTILISATEUR u ON u.id_utilisateur = s.id_spectateur
+        WHERE u.nom_utilisateur = NEW.nom_acheteur
+        AND u.prenom_utilisateur = NEW.prenom_acheteur
+        AND u.email_utilisateur = NEW.email_acheteur
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "L'acheteur possede deja un compte";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_insert_se_derouler
+BEFORE INSERT ON SE_DEROULER
+FOR EACH ROW
+BEGIN
+    IF (SELECT date_debut_evenement FROM EVENEMENT
+        WHERE id_evenement = NEW.id_evenement) < (SELECT date_debut_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un evenement ne peut pas commencer avant le debut du festival auquel il appartient";
+    END IF;
+    IF ADDTIME((SELECT date_debut_evenement FROM EVENEMENT
+        WHERE id_evenement = NEW.id_evenement), (SELECT duree FROM EVENEMENT
+        WHERE id_evenement = NEW.id_evenement)) > (SELECT date_fin_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un evenement ne peut pas se terminer apres la fin du festival auquel il appartient";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_update_se_derouler
+BEFORE UPDATE ON SE_DEROULER
+FOR EACH ROW
+BEGIN
+    IF (SELECT date_debut_evenement FROM EVENEMENT
+        WHERE id_evenement = NEW.id_evenement) < (SELECT date_debut_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un evenement ne peut pas commencer avant le debut du festival auquel il appartient";
+    END IF;
+    IF ADDTIME((SELECT date_debut_evenement FROM EVENEMENT
+        WHERE id_evenement = NEW.id_evenement), (SELECT duree FROM EVENEMENT
+        WHERE id_evenement = NEW.id_evenement)) > (SELECT date_fin_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un evenement ne peut pas se terminer apres la fin du festival auquel il appartient";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_taux_preinscription
+BEFORE INSERT ON SE_PREINSCRIRE
+FOR EACH ROW
+BEGIN
+    DECLARE taux_preinscription FLOAT;
+
+    SELECT COUNT(*) / (SELECT jauge_max FROM LIEU l
+    JOIN EVENEMENT e ON l.id_lieu = e.id_lieu
+    WHERE e.id_evenement = NEW.id_evenement) INTO taux_preinscription
+    FROM SE_PREINSCRIRE sp
+    WHERE sp.id_evenement = NEW.id_evenement;
+
+    IF taux_preinscription >= 1 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le nombre maximum de preinscriptions a été atteint pour cet evenement";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_pas_joueur_2_evenement
+BEFORE INSERT ON SE_PRODUIRE
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT * FROM SE_PRODUIRE sp
+        JOIN EVENEMENT e1 ON sp.id_evenement = e1.id_evenement
+        JOIN EVENEMENT e2 ON e2.id_evenement = NEW.id_evenement
+        WHERE sp.id_groupe = NEW.id_groupe
+        AND sp.id_evenement != NEW.id_evenement
+        AND e1.date_debut_evenement < ADDTIME(e2.date_debut_evenement, e2.duree)
+        AND e2.date_debut_evenement < ADDTIME(e1.date_debut_evenement, e1.duree)
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un groupe ne peut pas se produire dans deux evenements en meme temps";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_pas_joueur_2_evenement_update
+BEFORE UPDATE ON SE_PRODUIRE
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT * FROM SE_PRODUIRE sp
+        JOIN EVENEMENT e1 ON sp.id_evenement = e1.id_evenement
+        JOIN EVENEMENT e2 ON e2.id_evenement = NEW.id_evenement
+        WHERE sp.id_groupe = NEW.id_groupe
+        AND sp.id_evenement != NEW.id_evenement
+        AND e1.date_debut_evenement < ADDTIME(e2.date_debut_evenement, e2.duree)
+        AND e2.date_debut_evenement < ADDTIME(e1.date_debut_evenement, e1.duree)
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un groupe ne peut pas se produire dans deux evenements en meme temps";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_temps_montage_demontage
+BEFORE INSERT ON SE_PRODUIRE
+FOR EACH ROW
+BEGIN
+    IF ADDTIME(NEW.temps_montage, NEW.temps_demontage) > (SELECT duree FROM EVENEMENT e
+        WHERE e.id_evenement = NEW.id_evenement) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le temps de montage et de demontage ne peut pas depasser la duree de l'evenement";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_temps_montage_demontage_update
+BEFORE UPDATE ON SE_PRODUIRE
+FOR EACH ROW
+BEGIN
+    IF ADDTIME(NEW.temps_montage, NEW.temps_demontage) > (SELECT duree FROM EVENEMENT e
+        WHERE e.id_evenement = NEW.id_evenement) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le temps de montage et de demontage ne peut pas depasser la duree de l'evenement";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_heure_arrvie_depart_participer
+BEFORE INSERT ON PARTICIPER
+FOR EACH ROW
+BEGIN
+    IF NEW.date_heure_arrive_grp >= NEW.date_heure_depart_grp THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "La date et l'heure d'arrivee du groupe doivent etre anterieures a la date et l'heure de depart";
+    END IF;
+    IF NEW.date_heure_arrive_grp < (SELECT date_debut_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "La date et l'heure d'arrivee du groupe doivent etre durant le festival et non avant son début";
+    END IF;
+    IF NEW.date_heure_depart_grp > (SELECT date_fin_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "La date et l'heure de depart du groupe doivent etre durant le festival et non apres sa fin";
+    END IF;
+    IF EXISTS (
+        SELECT * FROM PARTICIPER p1
+        JOIN PARTICIPER p2 ON p1.id_groupe = p2.id_groupe
+        WHERE p1.id_groupe = NEW.id_groupe AND p1.id_festival != NEW.id_festival
+        AND ((NEW.date_heure_arrive_grp BETWEEN p1.date_heure_arrive_grp AND p1.date_heure_depart_grp)
+        OR (NEW.date_heure_depart_grp BETWEEN p1.date_heure_arrive_grp AND p1.date_heure_depart_grp))
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un groupe ne peut pas participer a deux festivals en meme temps";
+    END IF;
+    IF NEW.date_heure_depart_grp > (SELECT MAX(ADDTIME(date_debut_evenement, duree)) FROM EVENEMENT e
+        JOIN SE_DEROULER sd ON e.id_evenement = sd.id_evenement
+        WHERE sd.id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "La date et l'heure de depart du groupe doivent etre durant le festival et apres la fin de tous les evenements auquels il participe";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_dispo_lieu_evenement
+BEFORE INSERT ON EVENEMENT
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT * FROM EVENEMENT e
+        WHERE e.id_lieu = NEW.id_lieu
+        AND NEW.date_debut_evenement < ADDTIME(e.date_debut_evenement, e.duree)
+        AND e.date_debut_evenement < ADDTIME(NEW.date_debut_evenement, NEW.duree)
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le lieu est deja occupe par un autre evenement a cette date et heure";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_dispo_lieu_evenement_update
+BEFORE UPDATE ON EVENEMENT
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT * FROM EVENEMENT e
+        WHERE e.id_evenement != NEW.id_evenement
+        AND e.id_lieu = NEW.id_lieu
+        AND NEW.date_debut_evenement < ADDTIME(e.date_debut_evenement, e.duree)
+        AND e.date_debut_evenement < ADDTIME(NEW.date_debut_evenement, NEW.duree)
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le lieu est deja occupe par un autre evenement a cette date et heure";
+    END IF;
+END |
+
+CREATE TRIGGER verifier_periode_achat_billet
+BEFORE INSERT ON BILLET
+FOR EACH ROW
+BEGIN
+    IF CURRENT_DATE > (SELECT date_fin_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "L'achat du billet ne peut pas se faire apres la fin du festival";
+    END IF;
+    IF NEW.id_date_validite IS NOT NULL AND (SELECT date_fin FROM DATE_BILLET
+        WHERE id_date_validite = NEW.id_date_validite) > (SELECT date_fin_festival FROM FESTIVAL
+        WHERE id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "La date de fin de validite du billet ne peut pas depasser la fin du festival";
+    END IF;
+END |
+
+CREATE FUNCTION calculer_dateheure_fin_event(date_debut_evenement_param DATETIME, duree_param TIME)
+RETURNS DATETIME
+BEGIN
+    DECLARE dateheure_fin DATETIME;
+    SET dateheure_fin = ADDTIME(date_debut_evenement_param, duree_param);
+    RETURN dateheure_fin;
+END |
+
+CREATE FUNCTION calculer_nb_places_restantes_hab(id_hebergement_param INT, date_hab_param DATETIME)
+RETURNS INT
+BEGIN
+    DECLARE nb_places_occu INT;
+    SET nb_places_occu = (SELECT SUM(nb_places_occu) FROM HABITER h
+    WHERE h.id_hebergement = id_hebergement_param AND h.date_hab = date_hab_param);
+    RETURN (SELECT capacite_max FROM HEBERGEMENT h
+    WHERE h.id_hebergement = id_hebergement_param) - nb_places_occu;
+END |
+
+CREATE FUNCTION calculer_nb_places_restantes_lieu(id_lieu_param INT, date_debut_evenement_param DATETIME)
+RETURNS INT
+BEGIN
+    DECLARE nb_places_occu INT;
+    SET nb_places_occu = (SELECT COUNT(*) FROM SE_PRODUIRE sp
+    JOIN EVENEMENT e ON sp.id_evenement = e.id_evenement
+    WHERE e.id_lieu = id_lieu_param AND date_debut_evenement_param BETWEEN e.date_debut_evenement AND ADDTIME(e.date_debut_evenement, e.duree));
+    RETURN (SELECT jauge_max FROM LIEU l
+    WHERE l.id_lieu = id_lieu_param) - nb_places_occu;
+END |
+
+CREATE FUNCTION calculer_groupe_compatible(id_style_param INT)
+RETURNS VARCHAR(10000)
+BEGIN
+    DECLARE groupes_compatibles VARCHAR(10000);
+    SET groupes_compatibles =(SELECT GROUP_CONCAT(g.nom_groupe SEPARATOR ', ') FROM GROUPE g
+    JOIN AVOIR_TYPE av ON g.id_groupe = av.id_groupe
+    WHERE av.id_style_musical = id_style_param);
+    RETURN groupes_compatibles;
 END |
 
 DELIMITER ;
