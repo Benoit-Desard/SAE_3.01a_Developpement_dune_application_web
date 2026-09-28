@@ -20,3 +20,4 @@ Evan Fevrier
 | 25/06/2026 | Actualisation du script de creation, insertion et destruction de la BD suivant certaines choses manquantes (voir commits) | Benoît |
 | 27/09/2026 | Creation de Trigger | Benoît |
 | 28/09/2026 | Correction de certaine erreurs et actualisation du suivit de projet | Benoît |
+| 28/09/2026 | Grosse avancer de la maquette du site | Tous le groupe |
