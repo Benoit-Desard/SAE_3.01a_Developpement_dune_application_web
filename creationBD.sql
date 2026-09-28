@@ -223,7 +223,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_nom_acheteur
+CREATE TRIGGER verifier_nom_acheteur_update
 BEFORE UPDATE ON BILLET
 FOR EACH ROW
 BEGIN
@@ -437,7 +437,7 @@ BEGIN
     END IF;
 END |
 
-CREATE FUNCTION calculer_dateheure_fin_event(date_debut_evenement_param DATETIME, duree_param TIME)
+CREATE OR REPLACE FUNCTION calculer_dateheure_fin_event(date_debut_evenement_param DATETIME, duree_param TIME)
 RETURNS DATETIME
 BEGIN
     DECLARE dateheure_fin DATETIME;
@@ -445,7 +445,7 @@ BEGIN
     RETURN dateheure_fin;
 END |
 
-CREATE FUNCTION calculer_nb_places_restantes_hab(id_hebergement_param INT, date_hab_param DATETIME)
+CREATE OR REPLACE FUNCTION calculer_nb_places_restantes_hab(id_hebergement_param INT, date_hab_param DATETIME)
 RETURNS INT
 BEGIN
     DECLARE nb_places_occu INT;
@@ -455,7 +455,7 @@ BEGIN
     WHERE h.id_hebergement = id_hebergement_param) - nb_places_occu;
 END |
 
-CREATE FUNCTION calculer_nb_places_restantes_lieu(id_lieu_param INT, date_debut_evenement_param DATETIME)
+CREATE OR REPLACE FUNCTION calculer_nb_places_restantes_lieu(id_lieu_param INT, date_debut_evenement_param DATETIME)
 RETURNS INT
 BEGIN
     DECLARE nb_places_occu INT;
@@ -466,7 +466,7 @@ BEGIN
     WHERE l.id_lieu = id_lieu_param) - nb_places_occu;
 END |
 
-CREATE FUNCTION calculer_groupe_compatible(id_style_param INT)
+CREATE OR REPLACE FUNCTION calculer_groupe_compatible(id_style_param INT)
 RETURNS VARCHAR(10000)
 BEGIN
     DECLARE groupes_compatibles VARCHAR(10000);
