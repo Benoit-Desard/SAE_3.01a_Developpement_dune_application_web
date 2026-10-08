@@ -1,4 +1,4 @@
-CREATE TABLE GROUPE (
+CREATE OR REPLACE TABLE GROUPE (
     id_groupe INT PRIMARY KEY,
     nom_groupe VARCHAR(50) NOT NULL,
     email_groupe VARCHAR(100) NOT NULL,
@@ -8,14 +8,14 @@ CREATE TABLE GROUPE (
     lien_videos_grp VARCHAR(1000)
 );
 
-CREATE TABLE MEMBRE (
+CREATE OR REPLACE TABLE MEMBRE (
     id_membre INT PRIMARY KEY,
     nom_membre VARCHAR(50) NOT NULL,
     prenom_membre VARCHAR(50) NOT NULL,
     instrument_membre VARCHAR(50) NOT NULL
 );
 
-CREATE TABLE APPARTENIR (
+CREATE OR REPLACE TABLE APPARTENIR (
     id_groupe INT,
     id_membre INT,
     PRIMARY KEY (id_groupe, id_membre),
@@ -23,14 +23,14 @@ CREATE TABLE APPARTENIR (
     FOREIGN KEY (id_membre) REFERENCES MEMBRE(id_membre)
 );
 
-CREATE TABLE STYLE_MUSICAL (
+CREATE OR REPLACE TABLE STYLE_MUSICAL (
     id_style_musical INT PRIMARY KEY,
     nom_style VARCHAR(50) NOT NULL,
     id_style_musical_parent INT,
     FOREIGN KEY (id_style_musical_parent) REFERENCES STYLE_MUSICAL(id_style_musical)
 );
 
-CREATE TABLE AVOIR_TYPE (
+CREATE OR REPLACE TABLE AVOIR_TYPE (
     id_groupe INT,
     id_style_musical INT,
     PRIMARY KEY (id_groupe, id_style_musical),
@@ -38,13 +38,13 @@ CREATE TABLE AVOIR_TYPE (
     FOREIGN KEY (id_style_musical) REFERENCES STYLE_MUSICAL(id_style_musical)
 );
 
-CREATE TABLE HEBERGEMENT (
+CREATE OR REPLACE TABLE HEBERGEMENT (
     id_hebergement INT PRIMARY KEY,
     nom_hebergement VARCHAR(100) NOT NULL,
     capacite_max INT NOT NULL check (capacite_max > 0)
 );
 
-CREATE TABLE HABITER (
+CREATE OR REPLACE TABLE HABITER (
     id_hebergement INT,
     id_groupe INT,
     date_hab DATETIME NOT NULL,
@@ -54,13 +54,13 @@ CREATE TABLE HABITER (
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
-CREATE TABLE LIEU (
+CREATE OR REPLACE TABLE LIEU (
     id_lieu INT PRIMARY KEY,
     nom_lieu VARCHAR(100) NOT NULL,
     jauge_max INT NOT NULL check (jauge_max > 0)
 );
 
-CREATE TABLE EVENEMENT (
+CREATE OR REPLACE TABLE EVENEMENT (
     id_evenement INT PRIMARY KEY,
     id_lieu INT,
     nom_evenement VARCHAR(100) NOT NULL,
@@ -72,7 +72,7 @@ CREATE TABLE EVENEMENT (
     FOREIGN KEY (id_lieu) REFERENCES LIEU(id_lieu)
 );
 
-CREATE TABLE SE_PRODUIRE (
+CREATE OR REPLACE TABLE SE_PRODUIRE (
     id_evenement INT,
     id_groupe INT,
     temps_montage TIME check (temps_montage >= '00:00:00'),
@@ -82,14 +82,15 @@ CREATE TABLE SE_PRODUIRE (
     FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe)
 );
 
-CREATE TABLE FESTIVAL (
+CREATE OR REPLACE TABLE FESTIVAL (
     id_festival INT PRIMARY KEY,
     nom_festival VARCHAR(100) NOT NULL,
     date_debut_festival DATETIME NOT NULL check (date_debut_festival < date_fin_festival),
-    date_fin_festival DATETIME NOT NULL
+    date_fin_festival DATETIME NOT NULL,
+    nb_billet_max INT NOT NULL check (nb_billet_max > 0)
 );
 
-CREATE TABLE SE_DEROULER(
+CREATE OR REPLACE TABLE SE_DEROULER(
     id_festival INT,
     id_evenement INT,
     PRIMARY KEY (id_festival, id_evenement),
@@ -97,7 +98,7 @@ CREATE TABLE SE_DEROULER(
     FOREIGN KEY (id_evenement) REFERENCES EVENEMENT(id_evenement)
 );
 
-CREATE TABLE PARTICIPER(
+CREATE OR REPLACE TABLE PARTICIPER(
     id_groupe INT,
     id_festival INT,
     date_heure_arrive_grp DATETIME NOT NULL,
@@ -107,7 +108,7 @@ CREATE TABLE PARTICIPER(
     FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival)
 );
 
-CREATE TABLE UTILISATEUR(
+CREATE OR REPLACE TABLE UTILISATEUR(
     id_utilisateur INT,
     nom_utilisateur VARCHAR(100) NOT NULL,
     prenom_utilisateur VARCHAR(100) NOT NULL,
@@ -116,17 +117,17 @@ CREATE TABLE UTILISATEUR(
     UNIQUE (email_utilisateur)
 );
 
-CREATE TABLE DATE_BILLET(
+CREATE OR REPLACE TABLE DATE_BILLET(
     id_date_validite INT PRIMARY KEY,
     date_deb DATE NOT NULL,
     date_fin DATE NOT NULL,
     CHECK (date_deb <= date_fin)
 );
 
-CREATE TABLE BILLET(
+CREATE OR REPLACE TABLE BILLET(
     id_billet INT PRIMARY KEY,
     id_festival INT not null,
-    id_utilisateur INT not null,
+    id_utilisateur INT,
     nom_acheteur VARCHAR(100) NOT NULL,
     prenom_acheteur VARCHAR(100) NOT NULL,
     email_acheteur VARCHAR(100) NOT NULL,
@@ -138,26 +139,25 @@ CREATE TABLE BILLET(
     FOREIGN KEY (id_date_validite) REFERENCES DATE_BILLET(id_date_validite)
 );
 
-CREATE TABLE GERANT_GROUPE(
+CREATE OR REPLACE TABLE GERANT_GROUPE(
     id_gerant int PRIMARY KEY,
     mdp_gerant_g VARCHAR(100) NOT NULL,
     FOREIGN KEY (id_gerant) REFERENCES UTILISATEUR(id_utilisateur)
 );
 
-CREATE TABLE SPECTATEUR(
+CREATE OR REPLACE TABLE SPECTATEUR(
     id_spectateur int PRIMARY KEY,
     mdp_spectateur VARCHAR(100) NOT NULL,
     FOREIGN KEY (id_spectateur) REFERENCES UTILISATEUR(id_utilisateur)
 );
 
-
-CREATE TABLE ORGANISATEUR(
+CREATE OR REPLACE TABLE ORGANISATEUR(
     id_organisateur int PRIMARY KEY,
     mdp_organisateur VARCHAR(100) NOT NULL,
     FOREIGN KEY (id_organisateur) REFERENCES UTILISATEUR(id_utilisateur)
 );
 
-CREATE TABLE ENREGISTRER(
+CREATE OR REPLACE TABLE ENREGISTRER(
     id_groupe INT,
     id_spectateur INT,
     PRIMARY KEY (id_groupe, id_spectateur),
@@ -165,7 +165,7 @@ CREATE TABLE ENREGISTRER(
     FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
 );
 
-CREATE TABLE SE_PREINSCRIRE(
+CREATE OR REPLACE TABLE SE_PREINSCRIRE(
     id_evenement INT,
     id_spectateur INT,
     PRIMARY KEY (id_evenement, id_spectateur),
@@ -173,9 +173,25 @@ CREATE TABLE SE_PREINSCRIRE(
     FOREIGN KEY (id_spectateur) REFERENCES SPECTATEUR(id_spectateur)
 );
 
+CREATE OR REPLACE TABLE GERER (
+    id_groupe INT,
+    id_gerant INT,
+    PRIMARY KEY (id_groupe, id_gerant),
+    FOREIGN KEY (id_groupe) REFERENCES GROUPE(id_groupe),
+    FOREIGN KEY (id_gerant) REFERENCES GERANT_GROUPE(id_gerant)
+);
+ 
+CREATE OR REPLACE TABLE ORGANISER (
+    id_organisateur INT,
+    id_festival INT,
+    PRIMARY KEY (id_organisateur, id_festival),
+    FOREIGN KEY (id_organisateur) REFERENCES ORGANISATEUR(id_organisateur),
+    FOREIGN KEY (id_festival) REFERENCES FESTIVAL(id_festival)
+);
+
 DELIMITER |
 
-CREATE TRIGGER verifier_capacite_habiter_insert
+CREATE OR REPLACE TRIGGER verifier_capacite_habiter_insert
 BEFORE INSERT ON HABITER
 FOR EACH ROW
 BEGIN
@@ -191,7 +207,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_capacite_habiter_update
+CREATE OR REPLACE TRIGGER verifier_capacite_habiter_update
 BEFORE UPDATE ON HABITER
 FOR EACH ROW
 BEGIN
@@ -207,7 +223,8 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_nom_acheteur
+
+CREATE OR REPLACE TRIGGER verifier_nom_acheteur
 BEFORE INSERT ON BILLET
 FOR EACH ROW
 BEGIN
@@ -223,7 +240,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_nom_acheteur_update
+CREATE OR REPLACE TRIGGER verifier_nom_acheteur_update
 BEFORE UPDATE ON BILLET
 FOR EACH ROW
 BEGIN
@@ -239,7 +256,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_insert_se_derouler
+CREATE OR REPLACE TRIGGER verifier_insert_se_derouler
 BEFORE INSERT ON SE_DEROULER
 FOR EACH ROW
 BEGIN
@@ -258,7 +275,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_update_se_derouler
+CREATE OR REPLACE TRIGGER verifier_update_se_derouler
 BEFORE UPDATE ON SE_DEROULER
 FOR EACH ROW
 BEGIN
@@ -277,7 +294,8 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_taux_preinscription
+
+CREATE OR REPLACE TRIGGER verifier_taux_preinscription
 BEFORE INSERT ON SE_PREINSCRIRE
 FOR EACH ROW
 BEGIN
@@ -295,7 +313,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_pas_joueur_2_evenement
+CREATE OR REPLACE TRIGGER verifier_pas_joueur_2_evenement
 BEFORE INSERT ON SE_PRODUIRE
 FOR EACH ROW
 BEGIN
@@ -313,7 +331,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_pas_joueur_2_evenement_update
+CREATE OR REPLACE TRIGGER verifier_pas_joueur_2_evenement_update
 BEFORE UPDATE ON SE_PRODUIRE
 FOR EACH ROW
 BEGIN
@@ -331,7 +349,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_temps_montage_demontage
+CREATE OR REPLACE TRIGGER verifier_temps_montage_demontage
 BEFORE INSERT ON SE_PRODUIRE
 FOR EACH ROW
 BEGIN
@@ -342,7 +360,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_temps_montage_demontage_update
+CREATE OR REPLACE TRIGGER verifier_temps_montage_demontage_update
 BEFORE UPDATE ON SE_PRODUIRE
 FOR EACH ROW
 BEGIN
@@ -353,7 +371,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_heure_arrvie_depart_participer
+CREATE OR REPLACE TRIGGER verifier_heure_arrvie_depart_participer
 BEFORE INSERT ON PARTICIPER
 FOR EACH ROW
 BEGIN
@@ -389,7 +407,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_dispo_lieu_evenement
+CREATE OR REPLACE TRIGGER verifier_dispo_lieu_evenement
 BEFORE INSERT ON EVENEMENT
 FOR EACH ROW
 BEGIN
@@ -404,7 +422,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_dispo_lieu_evenement_update
+CREATE OR REPLACE TRIGGER verifier_dispo_lieu_evenement_update
 BEFORE UPDATE ON EVENEMENT
 FOR EACH ROW
 BEGIN
@@ -420,7 +438,7 @@ BEGIN
     END IF;
 END |
 
-CREATE TRIGGER verifier_periode_achat_billet
+CREATE OR REPLACE TRIGGER verifier_periode_achat_billet
 BEFORE INSERT ON BILLET
 FOR EACH ROW
 BEGIN
@@ -466,14 +484,49 @@ BEGIN
     WHERE l.id_lieu = id_lieu_param) - nb_places_occu;
 END |
 
-CREATE OR REPLACE FUNCTION calculer_groupe_compatible(id_style_param INT)
-RETURNS VARCHAR(10000)
+CREATE OR REPLACE PROCEDURE recuperer_groupes_similaires(IN id_groupe_param INT)
 BEGIN
-    DECLARE groupes_compatibles VARCHAR(10000);
-    SET groupes_compatibles =(SELECT GROUP_CONCAT(g.nom_groupe SEPARATOR ', ') FROM GROUPE g
-    JOIN AVOIR_TYPE av ON g.id_groupe = av.id_groupe
-    WHERE av.id_style_musical = id_style_param);
-    RETURN groupes_compatibles;
+    SELECT DISTINCT g.id_groupe, g.nom_groupe, g.photos_groupe
+    FROM AVOIR_TYPE style_groupe_actuel
+    JOIN AVOIR_TYPE styles_similaires ON style_groupe_actuel.id_style_musical = styles_similaires.id_style_musical
+    JOIN GROUPE g ON styles_similaires.id_groupe = g.id_groupe
+    WHERE style_groupe_actuel.id_groupe = id_groupe_param
+    AND g.id_groupe != id_groupe_param;
+END |
+
+CREATE OR REPLACE TRIGGER verifier_respect_journee_evenement
+BEFORE INSERT ON EVENEMENT
+FOR EACH ROW
+BEGIN
+    IF TIME(NEW.date_debut_evenement) < '04:00:00'
+        OR TIME(ADDTIME(NEW.date_debut_evenement, NEW.duree)) > '14:00:00' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un evenement doit derouler entre 4h et 14h, soit la période de festival d'une journee";
+    END IF;
+END |
+
+CREATE OR REPLACE TRIGGER verifier_respect_journee_evenement_update
+BEFORE UPDATE ON EVENEMENT
+FOR EACH ROW
+BEGIN
+    IF TIME(NEW.date_debut_evenement) < '04:00:00'
+        OR TIME(ADDTIME(NEW.date_debut_evenement, NEW.duree)) > '14:00:00' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Un evenement doit derouler entre 4h et 14h, soit la période de festival d'une journee";
+    END IF;
+END |
+
+CREATE OR REPLACE TRIGGER verifier_nb_billet_max
+BEFORE INSERT ON BILLET
+FOR EACH ROW
+BEGIN
+    DECLARE nb_billets_vendus INT;
+    SET nb_billets_vendus = (SELECT COUNT(*) FROM BILLET b WHERE b.id_festival = NEW.id_festival);
+    IF nb_billets_vendus >= (SELECT nb_billet_max FROM FESTIVAL f
+    WHERE f.id_festival = NEW.id_festival) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Le nombre maximum de billets pour ce festival a été atteint";
+    END IF;
 END |
 
 DELIMITER ;
