@@ -21,3 +21,5 @@ Evan Fevrier
 | 27/09/2026 | Creation de Trigger | Benoît |
 | 28/09/2026 | Correction de certaine erreurs et actualisation du suivit de projet | Benoît |
 | 28/09/2026 | Grosse avancer de la maquette du site | Tous le groupe |
+| 05/09/2026 | Fin de la maquette et début du rapport | Tous le groupe |
+| 08/10/2026 | Fin du rapport | Tous le groupe |
