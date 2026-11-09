@@ -7,3 +7,4 @@ DATABASE_PASSWORD = os.environ.get("DATABASE_PASSWORD")
 DATABASE_NAME = os.environ.get("DATABASE_NAME")
 DATABASE_HOST = os.environ.get("DATABASE_HOST", "servinfo-maria")
 DATABASE_PORT = int(os.environ.get("DATABASE_PORT", "3306"))
+BOOTSTRAP_SERVE_LOCAL = True

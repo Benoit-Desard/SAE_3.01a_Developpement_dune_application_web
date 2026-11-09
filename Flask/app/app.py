@@ -18,6 +18,9 @@ app.database_connection = None
 
 app.config.from_object("config")
 
+from flask_bootstrap5 import Bootstrap
+Bootstrap(app)
+
 from flask_login import LoginManager
 login_manager = LoginManager()
 login_manager.login_view = "connexion.login"

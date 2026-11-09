@@ -5,4 +5,7 @@ from app.connexion import connexion_bp
 app.register_blueprint(accueil_bp)
 app.register_blueprint(connexion_bp)
 
+from flask_bootstrap5 import Bootstrap 
+Bootstrap(app)
+
 login_manager.init_app(app)
