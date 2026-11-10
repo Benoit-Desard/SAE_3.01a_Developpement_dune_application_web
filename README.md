@@ -6,6 +6,41 @@ Raphaël LeBihan
 Benoît Desard  
 Evan Fevrier  
 
+## Initialisation du projet
+
+Créer l'environnement virtuel
+
+```bash
+virtualenv -p python3 venv
+```
+ou
+```bash
+python3 -m venv venv
+```
+
+Activer l'environnement virtuel
+
+```bash
+source venv/bin/activate
+```
+
+Installer les dépendances nécessaires
+
+```bash
+pip install -r requirements.txt
+```
+
+## Lancement du projet
+
+Lancer le serveur Flask
+
+```bash
+cd Flask && flask run
+```
+
+Le projet est ensuite accessible à l'adresse suivante : [http://127.0.0.1:5000/](http://127.0.0.1:5000/)
+
+
 ## Suivit du projet : 
 | Date | Progression | Participants |
 | --- | --- | --- |
