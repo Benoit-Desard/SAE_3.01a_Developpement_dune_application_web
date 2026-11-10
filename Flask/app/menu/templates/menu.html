@@ -1,23 +1,33 @@
 {% extends "base.html" %}
+{% block title %}Menu{% endblock %}
 {% block content %}
     <main class="container py-4">
         <div class="d-flex flex-column align-items-end gap-3">
-            <a href="{{ url_for('accueil.accueil') }}" class="btn btn-primary" style="width: 200px;">
+            <a href="{{ url_for('accueil.accueil') }}" style="width: 300px;">
                 <i class="fa-solid fa-house me-2" aria-hidden="true"></i>Accueil
             </a>
-            <a class="btn btn-secondary" style="width: 200px;">
-                <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
-            </a>
-            <a href="{{ url_for('connexion.login') }}" class="btn btn-success" style="width: 200px;">
-                <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Connexion
-            </a>
-            <a class="btn btn-danger" style="width: 200px;">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('auth.deconnexion') }}" style="width: 300px;">
+                    <i class="fa-solid fa-right-from-bracket me-2" aria-hidden="true"></i>Déconnexion
+                </a>
+                <a href="{{ url_for('auth.change_password') }}" style="width: 300px;">
+                    <i class="fa-solid fa-key me-2" aria-hidden="true"></i>Changer de mot de passe
+                </a>
+            {% else %}
+                <a href="{{ url_for('auth.connexion') }}" style="width: 300px;">
+                    <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Connexion
+                </a>
+                <a href="{{ url_for('auth.inscription') }}" style="width: 300px;">
+                    <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
+                </a>
+            {% endif %}
+            <a style="width: 300px;">
                 <i class="fa-solid fa-ticket me-2" aria-hidden="true"></i>Billetterie
             </a>
-            <a class="btn btn-warning" style="width: 200px;">
+            <a style="width: 300px;">
                 <i class="fa-solid fa-users me-2" aria-hidden="true"></i>Groupes
             </a>
-            <a class="btn btn-info" style="width: 200px;">
+            <a style="width: 300px;">
                 <i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Événements du festival
             </a>
         </div>
