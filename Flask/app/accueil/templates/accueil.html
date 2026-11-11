@@ -19,11 +19,18 @@
                 <p class="fs-4" style="font-family: 'Lato', sans-serif;">
                     Découvrir les artistes
                 </p>
-                <button style="border: none; background: none; cursor: pointer;"><i class="fas fa-chevron-down"></i></button>
+                <button id="fleche" data-url="{{ url_for('accueil.Accueilartistes')}}" style="border: none; background: none; cursor: pointer; width: 100px; height: 30px;"><i class="fas fa-chevron-down"></i></button>
             </div>
         </div>
         <div class="col-lg-2"></div>
     </div>
 </main>
-
+<script>
+    document.getElementById("fleche").addEventListener("click", async (event)=>{
+        const leBouton = event.currentTarget;
+        const animation = document.documentElement.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
+        await animation.finished;
+        window.location.href = leBouton.dataset.url;
+    })
+</script>
 {% endblock %}

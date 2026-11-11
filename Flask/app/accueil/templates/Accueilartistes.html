@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<main>
+    <div>
+        <h1 class="text-center" style="font-size: 60px; margin-top: 75px; margin-bottom: 75px;">Artistes et groupe présents à notre prochain festival !</h1>
+    </div>
+    <div class="row">
+        <div class="col-lg-1"></div>
+        <div class="row col-lg-10">
+            <div class="row col-lg-5" style="border: 1px solid black;">
+                <img src="{{ url_for('static', filename='images/electro.jpg') }}" class="col-lg-4">
+                <div class="col-lg-8">
+                    <p style="font-size: 25px; font-weight: bold;">ElectroEvan</p>
+                    <p>ElectroEvan est un DJ et producteur de musique électronique originaire de France. Il est connu pour ses performances énergiques et ses productions innovantes qui mélangent différents genres de musique électronique.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-1"></div>
+    </div>
+{% endblock %}
