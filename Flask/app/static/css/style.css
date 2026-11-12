@@ -5,3 +5,13 @@
     background-position: center;
     background-repeat: no-repeat;
 }
+
+.page-arrow {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1000;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
