@@ -5,23 +5,8 @@ import sqlalchemy
 from sqlalchemy import URL, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
-
-from tablesORM import (
-    Billet,
-    DateBillet,
-    Evenement,
-    Festival,
-    Groupe,
-    Habiter,
-    Hebergement,
-    Lieu,
-    Membre,
-    Participer,
-    Role,
-    SeProduire,
-    StyleMusical,
-    Utilisateur,
-)
+from tablesORM import *
+import tablesORM
 
 Model = TypeVar("Model")
 
@@ -35,7 +20,7 @@ class InteractBD:
       if password is None or database is None:
         raise ValueError("Le mot de passe et le nom de la base sont requis.")
       engine = self.__get_engine(user, password, database)
-    tables_ORM.Base.metadata.create_all(engine)
+    tablesORM.Base.metadata.create_all(engine)
     self.session = Session(engine)
 
   @staticmethod
