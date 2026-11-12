@@ -6,8 +6,7 @@ from sqlalchemy import URL, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from sql import tables_ORM
-from sql.tables_ORM import (
+from tablesORM import (
     Billet,
     DateBillet,
     Evenement,
