@@ -1,1 +1,24 @@
 {% extends "base.html" %}
+{% block title %}Billets{% endblock %}
+{% block content %}
+    <h1>Gestion des Billets</h1>
+    <div id="conteneur">
+        <div class="carte-centrale">
+            <div class="ligne-champ">
+                <label for="input-billet">Billet :</label>
+                <div class="combo-box">
+                    <input type="text" id="input-billet" placeholder="Saisir ou choisir..." autocomplete="off">
+                    <button type="button" id="btn-fleche" class="btn-fleche">▼</button>
+                    <ul id="liste-billets" class="liste-deroulante cache"></ul>
+                </div>
+            </div>
+
+            <div id="zone-message" class="message-info"></div>
+            <div class="zone-boutons">
+                <button type="button" id="btn-modif" class="btn-action btn-sombre">Modifier</button>
+                <button type="button" id="btn-valider" class="btn-action btn-sombre">Valider</button>
+                <button type="button" id="btn-supprimer" class="btn-action btn-danger cache">Supprimer</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
