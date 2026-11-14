@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from .app import db, login_manager
 from flask_login import UserMixin
 from sqlalchemy import Boolean, DateTime, create_engine
@@ -40,6 +42,8 @@ class Groupe(Base):
     habiter = relationship("habiter", back_populates="groupe")
     participer = relationship("Participer", back_populates="groupe")
     se_produire = relationship("Se_Produire", back_populates="groupe")
+    enregistrer_favoris = relationship("Enregistrer_favoris", back_populates="groupe")
+    avoir_type = relationship("AVOIR_TYPE", back_populates="groupe")
 
     def __init__(self, id_groupe, nom_groupe, email_groupe, description_groupe, photos_groupe, lien_reseaux_grp, lien_videos_grp):
         self.id_groupe = id_groupe
@@ -122,6 +126,8 @@ class Festival(Base):
     date_fin_festival = Column(Date)
     nb_billet_max = Column(Integer)
     participer = relationship("Participer", back_populates="festival")
+    se_derouler = relationship("Se_derouler", back_populates="festival")
+    billet = relationship("Billet", back_populates="festival")
 
     def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max):
         self.id_festival = id_festival
@@ -178,6 +184,8 @@ class Evenement(Base):
     id_lieu = Column(Integer, ForeignKey('Lieu.id_lieu'))
     lieu = relationship("Lieu", back_populates="evenement")
     se_produire = relationship("Se_Produire", back_populates="evenement")
+    se_derouler = relationship("Se_derouler", back_populates="evenement")
+    se_preinscrire = relationship("Se_preinscrire", back_populates="evenement")
 
     def __init__(self, id_evenement, nom_evenement, date_debut_evenement, duree, est_gratuit, necessite_preinscription, est_public, id_lieu):
         self.id_evenement = id_evenement
@@ -209,3 +217,141 @@ class Se_produire(Base):
 
     def __str__(self):
         return f"Se_Produire: {self.id_groupe} - {self.id_evenement} - {self.temps_montage} - {self.temps_demontage}"
+
+class Se_derouler(Base):
+    __tablename__ = 'Se_derouler'
+    id_evenement = Column(Integer, ForeignKey('Evenement.id_evenement'), primary_key=True)
+    id_festival = Column(Integer, ForeignKey('Festival.id_festival'), primary_key=True)
+    evenement = relationship("Evenement", back_populates="se_derouler")
+    festival = relationship("Festival", back_populates="se_derouler")
+
+    def __init__(self, id_evenement, id_festival):
+        self.id_evenement = id_evenement
+        self.id_festival = id_festival
+
+    def __str__(self):
+        return f"Se_derouler: {self.id_evenement} - {self.id_festival}"
+
+class Role(Base):
+    __tablename__ = 'Role'
+    id_role = Column(Integer, primary_key=True)
+    nom_role = Column(Text)
+    lesUtilisateurs = relationship('Utilisateur', back_populates='enroler')
+
+    def __init__(self, id_role, nom_role):
+        self.id_role = id_role
+        self.nom_role = nom_role
+
+    def __str__(self):
+        return f"{self.nom_role} - {self.id_role}"
+
+class Utilisateur(Base):
+    __tablename__ = 'Utilisateur'
+    email_user = Column(Text, primary_key=True)
+    mdp_user = Column(Text)
+    id_role = Column(Integer, ForeignKey('Role.id_role'))
+    enroler = relationship('Role', back_populates='lesUtilisateurs')
+    enregistrer_favoris = relationship("Enregistrer_favoris", back_populates="utilisateur")
+    se_preinscrire = relationship("Se_preinscrire", back_populates="utilisateur")
+    billet = relationship("Billet", back_populates="utilisateur")
+
+    def __init__(self, email_user, mdp_user, id_role):
+        self.email_user = email_user
+        self.mdp_user = mdp_user
+        self.id_role = id_role
+
+    def __str__(self):
+        return f"{self.email_user} à comme mot de passe {self.mdp_user} avec l'id de role {self.id_role}"
+
+class Enregistrer_favoris(Base):
+    __tablename__ = 'Enregistrer_favoris'
+    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    groupe = relationship("Groupe", back_populates="enregistrer_favoris")
+    utilisateur = relationship("Utilisateur", back_populates="enregistrer_favoris")
+
+    def __init__(self, id_groupe, email_user):
+        self.id_groupe = id_groupe
+        self.email_user = email_user
+
+    def __str__(self):
+        return f"Enregistrer_favoris: {self.id_groupe} - {self.email_user}"
+
+class Se_preinscrire(Base):
+    __tablename__ = 'Se_preinscrire'
+    id_evenement = Column(Integer, ForeignKey('Evenement.id_evenement'), primary_key=True)
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    evenement = relationship("Evenement", back_populates="se_preinscrire")
+    utilisateur = relationship("Utilisateur", back_populates="se_preinscrire")
+
+    def __init__(self, id_evenement, email_user):
+        self.id_evenement = id_evenement
+        self.email_user = email_user
+
+    def __str__(self):
+        return f"Se_preinscrire: {self.id_evenement} - {self.email_user}"
+
+class Date_billet(Base):
+    __tablename__ = 'Date_billet'
+    id_date_validite = Column(Integer, primary_key=True)
+    date_deb = Column(Date)
+    date_fin = Column(Date)
+    billet= relationship("Billet", back_populates="date_billet")
+
+    def __init__(self, id_date_validite, date_deb, date_fin):
+        self.id_date_validite = id_date_validite
+        self.date_deb = date_deb
+        self.date_fin = date_fin
+
+    def __str__(self):
+        return f"Date_billet: {self.id_date_validite} - {self.date_deb} - {self.date_fin}"
+
+class Billet(Base):
+    __tablename__ = 'Billet'
+    id_billet = Column(Integer, primary_key=True)
+    type_billet = Column(Text)
+    prix = Column(Decimal(10, 2))
+    id_date_validite = Column(Integer, ForeignKey('Date_billet.id_date_validite'))
+    id_festival = Column(Integer, ForeignKey('Festival.id_festival'))
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'))
+    utilisateur = relationship("Utilisateur", back_populates="billet")
+    festival = relationship("Festival", back_populates="billet")
+    date_billet = relationship("Date_billet", back_populates="billet")
+
+    def __init__(self, id_billet, type_billet, prix, id_date_validite, id_festival, email_user):
+        self.id_billet = id_billet
+        self.type_billet = type_billet
+        self.prix = prix
+        self.id_date_validite = id_date_validite
+        self.id_festival = id_festival
+        self.email_user = email_user
+
+    def __str__(self):
+        return f"Billet: {self.id_billet} - {self.type_billet} - {self.prix}"
+
+class Style_musical(Base):
+    __tablename__ = 'Style_musical'
+    id_style_musical = Column(Integer, primary_key=True)
+    nom_style = Column(Text)
+    avoir_type = relationship("AVOIR_TYPE", back_populates="style_musical")
+
+    def __init__(self, id_style_musical, nom_style):
+        self.id_style_musical = id_style_musical
+        self.nom_style = nom_style
+
+    def __str__(self):
+        return f"Style_musical: {self.id_style_musical} - {self.nom_style}"
+
+class AVOIR_TYPE(Base):
+    __tablename__ = 'AVOIR_TYPE'
+    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
+    id_style_musical = Column(Integer, ForeignKey('Style_musical.id_style_musical'), primary_key=True)
+    groupe = relationship("Groupe", back_populates="avoir_type")
+    style_musical = relationship("Style_musical", back_populates="avoir_type")
+
+    def __init__(self, id_groupe, id_style_musical):
+        self.id_groupe = id_groupe
+        self.id_style_musical = id_style_musical
+
+    def __str__(self):
+        return f"AVOIR_TYPE: {self.id_groupe} - {self.id_style_musical}"
