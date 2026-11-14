@@ -5,7 +5,7 @@ from flask import flash, redirect, render_template, request, url_for
 from flask_login import login_required, login_user, logout_user
 
 from ..app import db
-from ..models import User, load_user
+from ..models import Utilisateur, load_user
 from . import auth_bp
 from .forms import ChangePasswordForm, LoginForm, RegistrationForm
 
@@ -44,7 +44,9 @@ def inscription():
             return render_template("inscription.html", form=form)
 
         password_hash = sha256(password.encode()).hexdigest()
-        db.session.add(User(Login=login, Password=password_hash))
+        db.session.add(
+            Utilisateur(email_user=login, mdp_user=password_hash, id_role=None)
+        )
         db.session.commit()
         return redirect(url_for("accueil.accueil"))
 
@@ -63,11 +65,11 @@ def change_password():
         ).hexdigest()
 
         if user is None or not compare_digest(
-            user.Password, current_password_hash
+            user.mdp_user, current_password_hash
         ):
             flash("L'identifiant ou le mot de passe actuel est incorrect.", "error")
         else:
-            user.Password = sha256(form.NewPassword.data.encode()).hexdigest()
+            user.mdp_user = sha256(form.NewPassword.data.encode()).hexdigest()
             db.session.commit()
             logout_user()
             flash("Le mot de passe a été modifié, veuillez vous reconnecter.", "success")
