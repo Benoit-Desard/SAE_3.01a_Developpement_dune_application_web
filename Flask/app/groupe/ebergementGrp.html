@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
 <main>
-    <h1>Menu Groupe - Page Ebergement</h1>
+    <h1>Menu Groupe - Page Hébergement</h1>
     <table>
-        <caption>Titre ou résumé du tableau</caption>
+        <caption>Liste des hébergements réservés pour votre groupe</caption>
         <thead>
         <tr>
-            <th>Prénom</th>
-            <th>Nom</th>
-            <th>Âge</th>
+            <th>Hébergement 1</th>
+            <th>Hébergement 2</th>
+            <th>Hébergement 3</th>
         </tr>
         </thead>
         <tbody>
+        {% if not departement_selectionne %}
         <tr>
-            <td>Jean</td>
-            <td>Dupont</td>
+            <td colspan="11">Sélectionnez un département pour afficher les cours.</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td>Lieu</td>
+            <td>{{}}</td>
             <td>28</td>
         </tr>
         <tr>
