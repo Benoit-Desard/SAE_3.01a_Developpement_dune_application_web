@@ -1,9 +1,12 @@
 from app import app, db
-from app.models import Groupe, Membre
+from app.models import Groupe, Membre, Appartenir, Utilisateur
+from sqlalchemy import delete
 
 
 def inserer_groupe():
     with app.app_context():
+        db.session.execute(delete(Groupe))
+        db.session.commit()
         if db.session.get(Groupe, 1) is not None:
             print("Le groupe ElectroEVan (id=1) existe deja.")
         else:
@@ -54,6 +57,8 @@ def inserer_groupe():
 
 def inserer_membres():
       with app.app_context():
+            db.session.execute(delete(Membre))
+            db.session.commit()
             if db.session.get(Membre, 1) is not None:
                 print("Le membre Jean Fils (id=1) existe deja")
             else:
@@ -124,6 +129,57 @@ def inserer_membres():
                 db.session.commit()
                 print("Arthus Maximus ajouté à la BD")
 
+def inserer_appartenir():
+     with app.app_context():
+          db.session.execute(delete(Appartenir))
+          db.session.commit()
+          appartenir1 = Appartenir(1,1)
+          appartenir2 = Appartenir(2,1)
+          appartenir3 = Appartenir(3,3)
+          appartenir4 = Appartenir(4,3)
+          appartenir5 = Appartenir(5,4)
+          appartenir6 = Appartenir(6,4)
+          appartenir7 = Appartenir(7,4)
+          appartenir8 = Appartenir(8,2)
+          appartenir9 = Appartenir(9,2)
+          try:
+              db.session.add(appartenir1)
+              db.session.add(appartenir2)
+              db.session.add(appartenir3)
+              db.session.add(appartenir4)
+              db.session.add(appartenir5)
+              db.session.add(appartenir6)
+              db.session.add(appartenir7)
+              db.session.add(appartenir8)
+              db.session.add(appartenir9)
+              db.session.commit()
+          except Exception as e:
+              db.session.rollback()
+              print("Erreur lors de l'insertion des appartenirs : ", e)
+          print("Tout les appartenirs ont été implémentés dans la BD")
+
+def ajout_utilisateur():
+     with app.app_context():
+          db.session.execute(delete(Utilisateur))
+          db.session.commit()
+          utilisateur1 = Utilisateur('raphael.lebihan37@gmail.com', 'mdp1234', 1)
+          utilisateur2 = Utilisateur('evan.fevrier1310@gmail.com', 'mdp1234', 1)
+          utilisateur3 = Utilisateur('esuscrouet@gmail.com', 'mdp1234', 1)
+          utilisateur4= Utilisateur('benoit.desard.sco@gmail.com', 'mdp1234', 1)
+          try:
+               db.session.add(utilisateur1)
+               db.session.add(utilisateur2)
+               db.session.add(utilisateur3)
+               db.session.add(utilisateur4)
+               db.session.commit()
+          except Exception as e:
+               db.session.rollback()
+               print("Erreur lors de l'insertion des utilisateurs : ", e)
+          print("Tout les utilisateurs ont été implémentés dans la BD")
+
+
 if __name__ == "__main__":
     inserer_groupe()
     inserer_membres()
+    inserer_appartenir()
+    ajout_utilisateur()
