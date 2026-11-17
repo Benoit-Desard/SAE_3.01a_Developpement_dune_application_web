@@ -18,10 +18,6 @@ def organisateur_hebergements():
 def organisateur_planning():
     return render_template("planning.html", title="Administration du planning")
 
-@organisateur_bp.route('/organisateur/adminOrganisateur/')
-def organisateur_adminOrganisateur():
-    return render_template("adminOrganisateur.html", title="Administration des Organisateurs")
-
 @organisateur_bp.route('/organisateur/evenements/')
 def organisateur_evenements():
     return render_template("evenements.html", title="Administration des Événements")
