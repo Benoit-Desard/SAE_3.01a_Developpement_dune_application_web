@@ -1,31 +1,37 @@
 {% extends "base.html" %}
 {% block title %}Connexion{% endblock %}
 {% block content %}
-    <main>
-        <h1>Connexion</h1>
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-5">
+                <h1 class="text-center fst-italic mb-4">Connexion</h1>
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <ul role="alert">
+                <div role="alert">
                     {% for category, message in messages %}
-                        <li>{{ message }}</li>
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>
                     {% endfor %}
-                </ul>
+                </div>
             {% endif %}
         {% endwith %}
-        <form method="post" action="{{ url_for('auth.connexion') }}">
+        <form method="post" action="{{ url_for('auth.connexion') }}" class="p-4 border rounded shadow-sm">
             {{ form.hidden_tag() }}
-            {% for field in (form.Login, form.Password) %}
+            {% for field in (form.email_user, form.mdp_user) %}
                 {% if field.errors %}
-                    <ul>
+                    <div class="alert alert-danger">
                         {% for error in field.errors %}
-                            <li>{{ error }}</li>
+                            <div>{{ error }}</div>
                         {% endfor %}
-                    </ul>
+                    </div>
                 {% endif %}
-                {{ field.label }}
-                {{ field(class_="form-control", required=true) }}
+                <div class="mb-3">
+                    {{ field.label(class_="form-label") }}
+                    {{ field(class_="form-control", required=true) }}
+                </div>
             {% endfor %}
-            <button type="submit">Se connecter</button>
+            <button type="submit" class="btn btn-info w-100">Se connecter</button>
         </form>
+            </div>
+        </div>
     </main>
 {% endblock %}
