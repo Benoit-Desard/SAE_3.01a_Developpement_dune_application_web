@@ -28,23 +28,20 @@
                         data-bs-toggle="dropdown">
                         Menu
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li>
-                            <a class="dropdown-item" href="/programme">
-                                Programme
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="{{ url_for('accueil.Accueilartistes')}}">
-                                Artistes
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="/contact">
-                                Contact
-                            </a>
-                        </li>
-                    </ul>
+                    {% if current_user.is_authenticated %}
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.deconnexion') }}">
+                                    Déconnexion
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                                    Changer le mot de passe
+                                </a>
+                            </li>
+                        </ul>
+                    {% endif %}
                 </div>
             </div>
         </nav>
