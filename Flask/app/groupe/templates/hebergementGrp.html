@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<main>
+    <h1>Groupe - Page Hebergement</h1>
+    <table>
+        <caption>Titre ou résumé du tableau</caption>
+        <thead>
+        <tr>
+            <th>Hebergement 1</th>
+            <th>Hebergement 2<</th>
+            <th>Hebergement 3</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% if not habiter %}
+        <tr>
+            <td colspan="11">Vous ne posssedez pas d'hebergement dédié à votre groupe.</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td>Image hebergement 1</td>
+            <td>Image hebergement 2</td>
+            <td>Image hebergement 3</td>
+        </tr>
+        <tr>
+            <td>Adresse hebergement 1</td>
+            <td>Adresse hebergement 2</td>
+            <td>Adresse hebergement 3</td>
+        </tr>
+        <tr>
+            <td>Reservation hebergement 1</td>
+            <td>Reservation hebergement 2</td>
+            <td>Reservation hebergement 3</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+{% endblock %}
