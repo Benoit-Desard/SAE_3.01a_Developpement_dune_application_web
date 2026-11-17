@@ -15,7 +15,7 @@ class LoginForm(FlaskForm):
             return None
 
         password_hash = sha256(self.Password.data.encode()).hexdigest()
-        return user if password_hash == user.Password else None
+        return user if password_hash == user.mdp_user else None
 
 
 class RegistrationForm(FlaskForm):
