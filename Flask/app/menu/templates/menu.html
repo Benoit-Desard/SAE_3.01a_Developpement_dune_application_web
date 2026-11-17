@@ -21,15 +21,36 @@
                     <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
                 </a>
             {% endif %}
-            <a style="width: 300px;">
-                <i class="fa-solid fa-ticket me-2" aria-hidden="true"></i>Billetterie
-            </a>
-            <a style="width: 300px;">
-                <i class="fa-solid fa-users me-2" aria-hidden="true"></i>Groupes
-            </a>
-            <a style="width: 300px;">
-                <i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Événements du festival
-            </a>
+            {% if current_user.id_role == 4 or current_user.id_role == 3 %} <!-- client et groupe -->
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-ticket me-2" aria-hidden="true"></i>Billetterie
+                </a>
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-users me-2" aria-hidden="true"></i>Groupes
+                </a>
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Événements du festival
+                </a>
+            {% endif %}
+            {% if current_user.id_role == 3 %} <!-- groupe -->
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-house me-2" aria-hidden="true"></i>Mes hébergements
+                </a>
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-person me-2" aria-hidden="true"></i>Mes artistes
+                </a>
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Mes événements
+                </a>
+            {% elif current_user.id_role == 2 %} <!-- organisateur -->
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-microphone me-2" aria-hidden="true"></i>Mon profil
+                </a>
+            {% elif current_user.id_role == 1 %} <!-- admin -->
+                <a style="width: 300px;">
+                    <i class="fa-solid fa-microphone me-2" aria-hidden="true"></i>Mon profil
+                </a>
+            {% endif %}
         </div>
     </main>
 {% endblock %}
