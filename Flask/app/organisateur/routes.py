@@ -2,6 +2,7 @@ from flask import render_template
 from . import organisateur_bp
 
 @organisateur_bp.route('/organisateur/')
+@organisateur_bp.route('/organisateur/accueil/')
 def organisateur_accueil():
     return render_template("organisateur.html", title="Administration des Organisateurs")
 
