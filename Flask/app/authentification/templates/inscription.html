@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Inscription{% endblock %}
+{% block content %}
+    <main>
+        <h1>Inscription</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul role="alert">
+                    {% for category, message in messages %}
+                        <li>{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+        <form method="post" action="{{ url_for('auth.inscription') }}">
+            {{ form.hidden_tag() }}
+            {% for field in (form.Login, form.Password, form.PasswordConfirmation) %}
+                {% if field.errors %}
+                    <ul>
+                        {% for error in field.errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {{ field.label }}
+                {{ field(class_="form-control", required=true) }}
+            {% endfor %}
+            <button type="submit">S'inscrire</button>
+        </form>
+    </main>
+{% endblock %}
