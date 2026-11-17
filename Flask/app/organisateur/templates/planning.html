@@ -1,1 +1,48 @@
 {% extends "base.html" %}
+{% block title %}Administration du planning{% endblock %}
+
+{% block head %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold text-secondary fs-3">Administration du planning</h1>
+        <a href="{{ url_for('organisateur.organisateur_evenements') }}" class="btn btn-primary d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle"></i> Ajouter un événement
+        </a>
+    </div>
+
+    <div class="row g-3">
+        {% for i in range(1, 7) %}
+        <div class="col-12 col-md-4 col-lg-2">
+            <div class="card shadow-sm border-0 h-100 rounded-3">
+                <div class="card-header bg-dark text-white text-center fw-bold py-2">
+                    Jour {{ i }}
+                </div>
+                <div class="card-body p-2 d-flex flex-column gap-2">
+                    <div class="p-2 border rounded bg-light position-relative" style="border-left: 4px solid #8b0565 !important; cursor: pointer;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">8h - 9h30</span>
+                        </div>
+                        <h6 class="fw-bold mb-1" style="font-size: 0.85rem;">Esus Beats</h6>
+                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Grande scène extérieure</p>
+                    </div>
+
+                    <div class="p-2 border rounded bg-light position-relative" style="border-left: 4px solid #0d6efd !important; cursor: pointer;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">9h - 11h</span>
+                        </div>
+                        <h6 class="fw-bold mb-1" style="font-size: 0.85rem;">ElectroEvan</h6>
+                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Scène principale</p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
