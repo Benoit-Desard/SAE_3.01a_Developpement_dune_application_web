@@ -9,6 +9,7 @@ from app.accueil import accueil_bp
 from app.authentification import auth_bp
 from app.menu import menu_bp
 from app.organisateur import organisateur_bp
+from app.administrateur import administrateur_bp
 from .models import Base, Role, Utilisateur
 
 
@@ -44,6 +45,7 @@ app.register_blueprint(accueil_bp)
 app.register_blueprint(auth_bp)
 app.register_blueprint(menu_bp)
 app.register_blueprint(organisateur_bp)
+app.register_blueprint(administrateur_bp)
 
 Bootstrap(app)
 
