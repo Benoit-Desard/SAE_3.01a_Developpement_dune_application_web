@@ -24,3 +24,7 @@ def organisateur_adminOrganisateur():
 @organisateur_bp.route('/organisateur/evenements/')
 def organisateur_evenements():
     return render_template("evenements.html", title="Administration des Événements")
+
+@organisateur_bp.route('/organisateur/groupes/')
+def organisateur_groupes():
+    return render_template("groupes.html", title="Administration des Groupes")

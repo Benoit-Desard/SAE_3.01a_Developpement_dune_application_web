@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Administration des Groupes{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">Administration des Groupes</h1>
+    
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card p-3 shadow-sm">
+                <div class="mb-3">
+                    <label for="input-admin-groupes" class="form-label">Groupes :</label>
+                    <div class="input-group">
+                        <input type="text" id="input-admin-groupes" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="on">
+                        <button type="button" id="btn-fleche" class="btn btn-outline-secondary">▼</button>
+                        <ul id="liste-admin-groupes" class="dropdown-menu w-100"></ul>
+                    </div>
+                </div>
+
+                <div id="zone-message" class="mb-3"></div>
+                <div class="d-flex gap-2">
+                    <button type="button" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
+                    <button type="button" id="btn-supprimer" class="btn btn-danger d-dark">Supprimer</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 mb-3">
+            <div class="card p-3 shadow-sm">
+                <h2>Liste des groupes actuels</h2>
+                <div id="liste-groupes-actuels" class="liste-groupes-actuels">
+                    <!-- Les groupes seront affichés ici -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
