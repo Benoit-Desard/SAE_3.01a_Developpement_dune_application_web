@@ -324,7 +324,10 @@ class Style_musical(Base):
     __tablename__ = 'Style_musical'
     id_style_musical = Column(Integer, primary_key=True)
     nom_style = Column(Text)
+    id_style_parent = Column(Integer, ForeignKey('Style_musical.id_style_musical'))
     avoir_type = relationship("AVOIR_TYPE", back_populates="style_musical")
+    style_parent = relationship("Style_musical", back_populates="sous_styles", remote_side=[id_style_musical]) #remote_side permet d'indiquer que le parent est sur la même table
+    sous_styles = relationship("Style_musical", back_populates="style_parent")
 
     def __init__(self, id_style_musical, nom_style):
         self.id_style_musical = id_style_musical
