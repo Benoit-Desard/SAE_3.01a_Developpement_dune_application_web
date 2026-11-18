@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Administration des Groupes{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('organisateur.organisateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom border-dark">
+        <h1 class="fw-bold text-dark fs-3 mb-1">Administration des Groupes</h1>
+        <p class="text-secondary fw-medium small mb-0">Gestion des groupes pour le festival</p>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <div class="mb-3">
+                    <label for="input-admin-groupes" class="form-label fw-semibold text-secondary">Groupes :</label>
+                    <div class="input-group">
+                        <input type="text" id="input-admin-groupes" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="on">
+                        <button type="button" id="btn-fleche" class="btn btn-outline-secondary">▼</button>
+                        <ul id="liste-admin-groupes" class="dropdown-menu w-100"></ul>
+                    </div>
+                </div>
+
+                <div id="zone-message" class="mb-3"></div>
+                <div class="d-flex gap-2">
+                    <button type="button" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
+                    <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Liste des groupes actuels</h2>
+                <div id="liste-groupes-actuels" class="liste-groupes-actuels">
+                    <!-- Les groupes seront affichés ici -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
