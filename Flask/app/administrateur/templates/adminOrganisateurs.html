@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Administration des Organisateurs{% endblock %}
 
+{% block retour_button %}
+<a href="{{ url_for('administrateur.administrateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="mb-4">Administration des Organisateurs</h1>
-        <a href="{{ url_for('organisateur.organisateur_accueil') }}" class="btn btn-dark d-flex align-items-center gap-2">
-            <i class="bi bi-arrow-left"></i> Retour
-        </a>
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom border-dark">
+        <h1 class="fw-bold text-dark fs-3 mb-1">Administration des Organisateurs</h1>
+        <p class="text-secondary fw-medium small mb-0">Gestion des comptes et des droits des organisateurs</p>
     </div>
-    <div class="row">
-        <div class="col-md-4 mb-3">
-            <div class="card p-3 shadow-sm">
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
                 <div class="mb-3">
-                    <label for="input-organisateurs" class="form-label">Organisateurs :</label>
+                    <label for="input-organisateurs" class="form-label fw-semibold text-secondary">Organisateurs :</label>
                     <div class="input-group">
                         <input type="text" id="input-organisateurs" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="on">
                         <button type="button" id="btn-fleche" class="btn btn-outline-secondary">▼</button>
@@ -25,14 +30,14 @@
                 <div class="d-flex gap-2">
                     <button type="button" id="btn-modif" class="btn btn-dark">Modifier</button>
                     <button type="button" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
-                    <button type="button" id="btn-supprimer" class="btn btn-danger d-dark">Supprimer</button>
+                    <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-8 mb-3">
-            <div class="card p-3 shadow-sm">
-                <h2>Liste des organisateurs actuels</h2>
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Liste des organisateurs actuels</h2>
                 <div id="liste-organisateurs-actuels" class="liste-organisateurs-actuels">
                     <!-- Les organisateurs seront affichés ici -->
                 </div>
