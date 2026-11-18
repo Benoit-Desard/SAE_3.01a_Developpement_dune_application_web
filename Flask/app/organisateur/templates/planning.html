@@ -1,33 +1,37 @@
 {% extends "base.html" %}
 {% block title %}Administration du planning{% endblock %}
 
+{% block retour_button %}
+<a href="{{ url_for('organisateur.organisateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
 {% block content %}
-<div class="container-fluid py-4 px-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <h1 class="fw-bold text-secondary fs-3 mb-0">Administration du planning</h1>
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ url_for('organisateur.organisateur_evenements') }}" class="btn btn-primary d-flex align-items-center gap-2 text-decoration-none">
-                <i class="bi bi-plus-circle"></i> Ajouter un événement
-            </a>
-            <a href="{{ url_for('organisateur.organisateur_accueil') }}" class="btn btn-dark d-flex align-items-center gap-2 text-decoration-none">
-                <i class="bi bi-arrow-left"></i> Retour
-            </a>
+<div class="container-fluid py-4 px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom border-dark gap-3">
+        <div>
+            <h1 class="fw-bold text-dark fs-3 mb-1">Administration du planning</h1>
+            <p class="text-secondary fw-medium small mb-0">Gestion du planning des événements pour le festival</p>
         </div>
+        <a href="{{ url_for('organisateur.organisateur_evenements') }}" class="btn text-white fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2 text-decoration-none" style="background-color: #8b0565; border-color: #8b0565;">
+            <i class="bi bi-plus-circle"></i> Ajouter un événement
+        </a>
     </div>
 
     <div class="row g-3">
         {% for i in range(1, 7) %}
         <div class="col-12 col-md-4 col-lg-2">
-            <div class="card shadow-sm border-0 h-100 rounded-3">
-                <div class="card-header bg-dark text-white text-center fw-bold py-2">
+            <div class="card shadow-sm border-0 h-100 rounded-3 overflow-hidden">
+                <div class="card-header text-white text-center fw-bold py-2" style="background-color: #8b0565;">
                     Jour {{ i }}
                 </div>
-                <div class="card-body p-2 d-flex flex-column gap-2">
+                <div class="card-body p-2 d-flex flex-column gap-2 bg-white">
                     <div class="p-2 border rounded bg-light position-relative" style="border-left: 4px solid #8b0565 !important; cursor: pointer;">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">8h - 9h30</span>
                         </div>
-                        <h6 class="fw-bold mb-1" style="font-size: 0.85rem;">Esus Beats</h6>
+                        <h2 class="fs-6 fw-bold mb-1">Esus Beats</h2>
                         <p class="text-muted mb-0" style="font-size: 0.75rem;">Grande scène extérieure</p>
                     </div>
 
@@ -35,10 +39,9 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">9h - 11h</span>
                         </div>
-                        <h6 class="fw-bold mb-1" style="font-size: 0.85rem;">ElectroEvan</h6>
+                        <h2 class="fs-6 fw-bold mb-1">ElectroEvan</h2>
                         <p class="text-muted mb-0" style="font-size: 0.75rem;">Scène principale</p>
                     </div>
-
                 </div>
             </div>
         </div>
