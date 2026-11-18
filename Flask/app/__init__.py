@@ -40,7 +40,6 @@ def creation_compteadmin():
             )
         )
 
-
 app.register_blueprint(accueil_bp)
 app.register_blueprint(auth_bp)
 app.register_blueprint(menu_bp)
@@ -50,8 +49,3 @@ app.register_blueprint(administrateur_bp)
 Bootstrap(app)
 
 login_manager.init_app(app)
-
-with app.app_context():
-    db.create_all()
-    Base.metadata.create_all(db.engine)
-    creation_compteadmin()
