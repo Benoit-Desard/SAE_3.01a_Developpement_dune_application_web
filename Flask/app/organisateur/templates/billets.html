@@ -9,9 +9,9 @@
 
 {% block content %}
 <div class="container py-4">
-    <div class="mb-4 pb-2 border-bottom border-black">
+    <div class="mb-4 pb-2 border-bottom border-dark">
         <h1 class="fw-bold text-dark fs-3 mb-1">Administration des Billets</h1>
-        <p class="text-muted small mb-0">Gestion des billets pour le festival</p>
+        <p class="text-secondary fw-medium small mb-0">Gestion des billets pour le festival</p>
     </div>
     
     <div class="row g-4">
@@ -19,20 +19,17 @@
             <div class="card p-3 shadow-sm border-0 rounded-3">
                 <div class="mb-3">
                     <label for="input-billet" class="form-label fw-semibold text-secondary">Billet :</label>
-                    <div class="position-relative combo-box">
-                        <div class="input-group">
-                            <input type="text" id="input-billet" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="off">
-                            <button type="button" id="btn-fleche" class="btn btn-outline-secondary">▼</button>
-                            <ul id="liste-billets" class="dropdown-menu w-100"></ul>
-                        </div>
+                    <div class="input-group">
+                        <input type="text" id="input-billet" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="off">
+                        <button type="button" id="btn-fleche" class="btn btn-outline-secondary">▼</button>
+                        <ul id="liste-billets" class="dropdown-menu w-100"></ul>
                     </div>
                 </div>
 
                 <div id="zone-message" class="mb-3"></div>
-
                 <div class="d-flex gap-2">
                     <button type="button" id="btn-modif" class="btn btn-dark">Modifier</button>
-                    <button type="button" id="btn-valider" class="btn btn-dark">Valider</button>
+                    <button type="button" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
                     <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
                 </div>
             </div>
@@ -42,7 +39,20 @@
             <div class="card p-3 shadow-sm border-0 rounded-3">
                 <h2 class="fs-5 fw-semibold text-dark mb-3">Liste des billets actuels</h2>
                 <div id="liste-billets-actuels" class="liste-billets-actuels">
-                    <!-- Les billets seront affichés ici -->
+                    {% if billets %}
+                        <div class="list-group">
+                            {% for b in billets %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                    <span class="fw-bold text-dark d-block">{{ b.type_billet }}</span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-dark rounded-pill fs-6 px-3 py-2">{{ b.prix }} €</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted fst-italic mb-0">Aucun billet enregistré dans la base de données.</p>
+                    {% endif %}
                 </div>
             </div>
         </div>
