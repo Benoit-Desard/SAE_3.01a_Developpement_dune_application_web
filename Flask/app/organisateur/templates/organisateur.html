@@ -7,10 +7,29 @@
         <div class="col-12 col-lg-8">
             <div class="mb-4 pb-2 border-bottom border-dark text-center">
                 <h1 class="fw-bold text-dark fs-3 mb-1">Gestion et Administration</h1>
-                <p class="text-secondary fw-medium small mb-0">Bienvenue dans l'interface d'administration en tant qu'organisateurs</p>
+                <p class="text-secondary fw-medium small mb-0">Bienvenue dans l'interface d'administration en tant qu'organisateur</p>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-3 p-4 mb-4 bg-light">
+                <form method="POST" action="{{ url_for('organisateur.changer_festival') }}" class="row g-3 align-items-center">
+                    <div class="col-12 col-md-8">
+                        <label for="id_festival" class="form-label fw-semibold text-dark">Festival en cours de gestion :</label>
+                        <select name="id_festival" id="id_festival" class="form-select" onchange="this.form.submit()">
+                            <option value="" disabled {% if not festival_actuel %}selected{% endif %}>-- Choisir un festival --</option>
+                            {% for f in festivals_organisateur %}
+                                <option value="{{ f.id_festival }}" {% if festival_actuel and festival_actuel.id_festival == f.id_festival %}selected{% endif %}>
+                                    {{ f.nom_festival }} (Du {{ f.date_debut_festival }} au {{ f.date_fin_festival }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4 text-md-end mt-md-4">
+                        <span class="badge bg-primary fs-6">Actif</span>
+                    </div>
+                </form>
             </div>
             
-            <div class="row g-3">
+            <div class="row g-3 {% if not festival_actuel %}opacity-50 pointer-events-none{% endif %}">
                 <div class="col-12 col-md-6">
                     <a href="{{ url_for('organisateur.organisateur_hebergements') }}" class="text-decoration-none">
                         <button type="button" id="btn-admin-hébergements" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
@@ -54,6 +73,12 @@
                     </a>
                 </div>
             </div>
+
+            {% if not festival_actuel %}
+                <div class="alert alert-warning mt-4 text-center small" role="alert">
+                    Veuillez sélectionner un festival ci-dessus pour accéder aux outils d'administration.
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>
