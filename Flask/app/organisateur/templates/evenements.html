@@ -2,15 +2,15 @@
 {% block title %}Administration des Événements{% endblock %}
 
 {% block retour_button %}
-<a href="{{ url_for('organisateur.organisateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
     <i class="bi bi-arrow-left"></i> Retour
 </a>
 {% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="mb-4 pb-2 border-bottom border-dark">
-        <h1 class="fw-bold text-dark fs-3 mb-1">Administration des Événements</h1>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-4">Administration des Événements</h1>
         <p class="text-secondary fw-medium small mb-0">Gestion des événements pour le festival</p>
     </div>
     
