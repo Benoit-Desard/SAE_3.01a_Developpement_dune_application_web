@@ -2,19 +2,21 @@
 {% block title %}Administration du planning{% endblock %}
 
 {% block retour_button %}
-<a href="{{ url_for('organisateur.organisateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
     <i class="bi bi-arrow-left"></i> Retour
 </a>
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4 px-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom border-dark gap-3">
-        <div>
-            <h1 class="fw-bold text-dark fs-3 mb-1">Administration du planning</h1>
-            <p class="text-secondary fw-medium small mb-0">Gestion du planning des événements pour le festival</p>
+<div class="container-fluid py-4 px-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <h1 class="fw-bold text-secondary fs-3 mb-0">Administration du planning</h1>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('organisateur.evenements') }}" class="btn btn-primary d-flex align-items-center gap-2 text-decoration-none">
+                <i class="bi bi-plus-circle"></i> Ajouter un événement
+            </a>
         </div>
-        <a href="{{ url_for('organisateur.organisateur_evenements') }}" class="btn text-white fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2 text-decoration-none" style="background-color: #8b0565; border-color: #8b0565;">
+        <a href="{{ url_for('organisateur.evenements') }}" class="btn text-white fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2 text-decoration-none" style="background-color: #8b0565; border-color: #8b0565;">
             <i class="bi bi-plus-circle"></i> Ajouter un événement
         </a>
     </div>
