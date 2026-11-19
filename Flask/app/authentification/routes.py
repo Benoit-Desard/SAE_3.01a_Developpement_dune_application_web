@@ -19,7 +19,14 @@ def connexion():
         user = form.get_authenticated_user()
         if user:
             login_user(user)
-            next_url = form.next.data or url_for("accueil.accueil")
+            url = url_for("accueil.accueil")
+            if user.id_role == 1:
+                url = url_for("administrateur.accueil")
+            elif user.id_role == 2:
+                url = url_for("organisateur.accueil")
+            elif user.id_role == 3:
+                url = url_for("groupes.accueil")
+            next_url = form.next.data or url
             return redirect(next_url)
         flash("Identifiant ou mot de passe incorrect.", "error")
 

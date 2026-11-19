@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Compte{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="mb-4 pb-2 border-bottom border-dark">
+                <h1 class="fw-bold text-dark fs-3 mb-1">Administration du compte</h1>
+                <p class="text-secondary fw-medium small mb-0">Gérez vos informations de compte</p>
+            </div>
+            
+            <div class="alert alert-light border shadow-sm text-center mb-4 py-3">
+                <span class="text-muted small d-block mb-1">Adresse e-mail actuelle :</span>
+                <span class="fw-bold fs-6 text-dark">
+                    {% if current_user and current_user.email %}
+                        {{ current_user.email }}
+                    {% elif email %}
+                        {{ email }}
+                    {% else %}
+                        email@exemple.com
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="row g-3 justify-content-center">
+                <div class="col-12 col-md-6">
+                    <a href="#" class="text-decoration-none">
+                        <button type="button" id="btn-changer-email" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-envelope fs-5"></i> Changer l'adresse e-mail
+                        </button>
+                    </a>
+                </div>
+                <div class="col-12 col-md-6">
+                    <a href="#" class="text-decoration-none">
+                        <button type="button" id="btn-changer-mdp" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-key fs-5"></i> Changer le mot de passe
+                        </button>
+                    </a>
+                </div>
+                <div class="col-12 col-md-6">
+                    <a href="#" class="text-decoration-none">
+                        <button type="button" id="btn-supprimer-compte" class="btn btn-outline-danger w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-trash fs-5"></i> Supprimer le compte
+                        </button>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="mb-4 pb-2 border-bottom border-dark text-center">
+                <h1 class="fw-bold text-dark fs-3 mb-1">Administration</h1>
+                <p class="text-secondary fw-medium small mb-0">Espace de gestion globale de la plateforme</p>
+            </div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <a href="{{ url_for('administrateur.administrateur_utilisateurs') }}" class="text-decoration-none">
+                        <button type="button" id="btn-admin-utilisateurs" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-people fs-5"></i> Administrer les utilisateurs
+                        </button>
+                    </a>
+                </div>
+                <div class="col-12 col-md-6">
+                    <a href="{{ url_for('administrateur.administrateur_organisateurs') }}" class="text-decoration-none">
+                        <button type="button" id="btn-admin-organisateurs" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-person-fill-lock fs-5"></i> Administrer les organisateurs
+                        </button>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
