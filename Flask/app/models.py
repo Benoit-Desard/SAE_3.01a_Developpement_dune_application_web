@@ -1,6 +1,6 @@
 from flask_login import UserMixin
 from .app import db, login_manager
-from sqlalchemy import VARCHAR, Boolean, CheckConstraint, Column, Date, DateTime, Integer, Numeric, Text, Time
+from sqlalchemy import VARCHAR, Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey
 from sqlalchemy.orm import registry
