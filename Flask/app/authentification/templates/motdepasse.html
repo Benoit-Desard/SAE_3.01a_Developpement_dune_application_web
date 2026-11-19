@@ -1,31 +1,37 @@
 {% extends "base.html" %}
 {% block title %}Changer de mot de passe{% endblock %}
 {% block content %}
-    <main>
-        <h1>Changer de mot de passe</h1>
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-5">
+                <h1 class="text-center fst-italic mb-4">Changer de mot de passe</h1>
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <ul role="alert">
+                <div role="alert">
                     {% for category, message in messages %}
-                        <li>{{ message }}</li>
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>
                     {% endfor %}
-                </ul>
+                </div>
             {% endif %}
         {% endwith %}
-        <form method="post" action="{{ url_for('auth.change_password') }}">
+        <form method="post" action="{{ url_for('auth.change_password') }}" class="p-4 border rounded shadow-sm">
             {{ form.hidden_tag() }}
-            {% for field in (form.Login, form.CurrentPassword, form.NewPassword, form.NewPasswordConfirmation) %}
+            {% for field in (form.email_user, form.current_mdp_user, form.new_mdp_user, form.new_mdp_confirmation) %}
                 {% if field.errors %}
-                    <ul>
+                    <div class="alert alert-danger">
                         {% for error in field.errors %}
-                            <li>{{ error }}</li>
+                            <div>{{ error }}</div>
                         {% endfor %}
-                    </ul>
+                    </div>
                 {% endif %}
-                {{ field.label }}
-                {{ field(class_="form-control", required=true) }}
+                <div class="mb-3">
+                    {{ field.label(class_="form-label") }}
+                    {{ field(class_="form-control", required=true) }}
+                </div>
             {% endfor %}
-            <button type="submit">Modifier le mot de passe</button>
+            <button type="submit" class="btn btn-info w-100">Modifier le mot de passe</button>
         </form>
+            </div>
+        </div>
     </main>
 {% endblock %}

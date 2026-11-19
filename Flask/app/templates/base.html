@@ -27,32 +27,28 @@
                     <div class="d-flex align-items-center ms-auto">
                         {% block retour_button %}
                         {% endblock %}
-
-                        <div class="dropdown">
-                            <button
-                                class="btn btn-outline-light dropdown-toggle"
-                                type="button"
-                                data-bs-toggle="dropdown">
-                                Menu
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li>
-                                    <a class="dropdown-item" href="/programme">
-                                        Programme
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" href="{{ url_for('accueil.Accueilartistes')}}">
-                                        Artistes
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" href="/contact">
-                                        Contact
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+                        {% if current_user.is_authenticated %}
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-outline-light dropdown-toggle"
+                                    type="button"
+                                    data-bs-toggle="dropdown">
+                                    Menu
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('auth.deconnexion') }}">
+                                            Déconnexion
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                                            Changer le mot de passe
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </nav>

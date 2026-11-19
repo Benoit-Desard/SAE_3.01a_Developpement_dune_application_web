@@ -19,7 +19,14 @@ def connexion():
         user = form.get_authenticated_user()
         if user:
             login_user(user)
-            next_url = form.next.data or url_for("accueil.accueil")
+            url = url_for("accueil.accueil")
+            if user.id_role == 1:
+                url = url_for("administrateur.accueil")
+            elif user.id_role == 2:
+                url = url_for("organisateur.accueil")
+            elif user.id_role == 3:
+                url = url_for("groupes.accueil")
+            next_url = form.next.data or url
             return redirect(next_url)
         flash("Identifiant ou mot de passe incorrect.", "error")
 
@@ -37,15 +44,15 @@ def deconnexion():
 def inscription():
     form = RegistrationForm()
     if form.validate_on_submit():
-        login = form.Login.data
-        password = form.Password.data
-        if load_user(login) is not None:
+        email = form.email_user.data
+        password = form.mdp_user.data
+        if load_user(email) is not None:
             flash("Cet identifiant est déjà utilisé.", "error")
             return render_template("inscription.html", form=form)
 
         password_hash = sha256(password.encode()).hexdigest()
         db.session.add(
-            Utilisateur(email_user=login, mdp_user=password_hash, id_role=None)
+            Utilisateur(email_user=email, mdp_user=password_hash, id_role=4)
         )
         db.session.commit()
         return redirect(url_for("accueil.accueil"))
@@ -59,9 +66,9 @@ def change_password():
     form = ChangePasswordForm()
 
     if form.validate_on_submit():
-        user = load_user(form.Login.data)
+        user = load_user(form.email_user.data)
         current_password_hash = sha256(
-            form.CurrentPassword.data.encode()
+            form.current_mdp_user.data.encode()
         ).hexdigest()
 
         if user is None or not compare_digest(
@@ -69,7 +76,7 @@ def change_password():
         ):
             flash("L'identifiant ou le mot de passe actuel est incorrect.", "error")
         else:
-            user.mdp_user = sha256(form.NewPassword.data.encode()).hexdigest()
+            user.mdp_user = sha256(form.new_mdp_user.data.encode()).hexdigest()
             db.session.commit()
             logout_user()
             flash("Le mot de passe a été modifié, veuillez vous reconnecter.", "success")

@@ -8,6 +8,10 @@ from . import accueil_bp
 def accueil():
     return render_template("accueil.html",title="Accueil")
 
+@accueil_bp.route('/menu/')
+def menu():
+    return render_template("accueil.html", title="Menu")
+
 @accueil_bp.route('/Accueilartistes/')
 def Accueilartistes():
     groupes = db.session.execute(
