@@ -1,6 +1,6 @@
 from flask_login import UserMixin
 from .app import db, login_manager
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time
+from sqlalchemy import VARCHAR, Boolean, CheckConstraint, Column, Date, DateTime, Integer, Numeric, Text, Time
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey
 from sqlalchemy.orm import registry
@@ -13,7 +13,7 @@ class Groupe(Base):
     id_groupe = Column(Integer, primary_key=True)
     nom_groupe = Column(Text)
     email_groupe = Column(Text)
-    description_groupe = Column(Text)
+    description_groupe = Column(VARCHAR(140))
     photos_groupe = Column(Text)
     lien_reseaux_grp = Column(Text)
     lien_videos_grp = Column(Text)
