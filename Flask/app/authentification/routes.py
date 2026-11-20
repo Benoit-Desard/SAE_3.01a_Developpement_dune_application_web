@@ -21,7 +21,7 @@ def connexion():
             login_user(user, remember=form.souvenirUser.data)
             url = url_for("accueil.accueil")
             if user.id_role == 1:
-                url = url_for("accueil.accueil.html")
+                url = url_for("accueil.accueil")
             elif user.id_role == 2:
                 url = url_for("organisateur.accueil")
             elif user.id_role == 3:
