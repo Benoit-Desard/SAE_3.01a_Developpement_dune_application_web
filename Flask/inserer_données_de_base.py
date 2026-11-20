@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 from app import app, db
 from app.models import Base, Evenement, Festival, Groupe, Hebergement, Lieu, Membre, Appartenir, Participer, Utilisateur, Role, habiter , Se_produire, Se_derouler, Enregistrer_favoris, Se_preinscrire, Date_billet, Billet, Style_musical, AVOIR_TYPE, Gerer, Organiser
 from datetime import date, datetime, time
@@ -163,10 +165,10 @@ def ajout_utilisateur():
      with app.app_context():
           db.session.execute(delete(Utilisateur))
           db.session.commit()
-          utilisateur1 = Utilisateur('raphael.lebihan37@gmail.com', 'mdp1234', 1)
-          utilisateur2 = Utilisateur('evan.fevrier1310@gmail.com', 'mdp1234', 1)
-          utilisateur3 = Utilisateur('esuscrouet@gmail.com', 'mdp1234', 1)
-          utilisateur4= Utilisateur('benoit.desard.sco@gmail.com', 'mdp1234', 1)
+          utilisateur1 = Utilisateur('raphael.lebihan37@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
+          utilisateur2 = Utilisateur('evan.fevrier1310@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
+          utilisateur3 = Utilisateur('esuscrouet@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
+          utilisateur4= Utilisateur('benoit.desard.sco@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
           try:
                db.session.add(utilisateur1)
                db.session.add(utilisateur2)

@@ -20,6 +20,14 @@
                                 <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
                             </a>
                         {% endif %}
+                        {% if current_user.id_role == 1 %}
+                            <a class="btn btn-info text-start" href="{{ url_for('administrateur.administrateur_accueil') }}">
+                                <i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Panel de gestion des rôles
+                            </a>
+                            <a class="btn btn-info text-start" href="{{ url_for('auth.deconnexion') }}">
+                                <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Deconnexion
+                            </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
