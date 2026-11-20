@@ -18,10 +18,10 @@ def connexion():
     elif form.validate_on_submit():
         user = form.get_authenticated_user()
         if user:
-            login_user(user)
+            login_user(user, remember=form.souvenirUser.data)
             url = url_for("accueil.accueil")
             if user.id_role == 1:
-                url = url_for("administrateur.accueil")
+                url = url_for("accueil.accueil.html")
             elif user.id_role == 2:
                 url = url_for("organisateur.accueil")
             elif user.id_role == 3:
