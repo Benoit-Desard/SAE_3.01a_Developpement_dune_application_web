@@ -169,11 +169,17 @@ def ajout_utilisateur():
           utilisateur2 = Utilisateur('evan.fevrier1310@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
           utilisateur3 = Utilisateur('esuscrouet@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
           utilisateur4= Utilisateur('benoit.desard.sco@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
+          utilisateur5= Utilisateur('organisateur', sha256('mdp1234'.encode()).hexdigest(), 2)
+          utilisateur6= Utilisateur('groupe', sha256('mdp1234'.encode()).hexdigest(), 3)
+          utilisateur7= Utilisateur('utilisateur', sha256('mdp1234'.encode()).hexdigest(), 4)
           try:
                db.session.add(utilisateur1)
                db.session.add(utilisateur2)
                db.session.add(utilisateur3)
                db.session.add(utilisateur4)
+               db.session.add(utilisateur5)
+               db.session.add(utilisateur6)
+               db.session.add(utilisateur7)
                db.session.commit()
           except Exception as e:
                db.session.rollback()
