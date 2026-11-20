@@ -13,7 +13,7 @@
    ```
 4. Et maintenant il faut installer les dependances :
    ```bash
-   pip install -r requirement.txt
+   pip install -r requirements.txt
    ```
 5. Pour exécuter le programme :
    ```bash
