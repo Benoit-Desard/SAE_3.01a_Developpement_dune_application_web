@@ -30,7 +30,6 @@
                 <div class="d-flex gap-2">
                     <button type="button" id="btn-modif" class="btn btn-dark">Modifier</button>
                     <button type="button" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
-                    <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
                 </div>
             </div>
         </div>
@@ -63,4 +62,26 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const inputRecherche = document.getElementById("input-utilisateurs");
+    const itemsUtilisateurs = document.querySelectorAll("#liste-utilisateurs-actuels .utilisateur-item");
+
+    inputRecherche.addEventListener("input", function() {
+        const filtre = inputRecherche.value.toLowerCase().trim();
+
+        itemsUtilisateurs.forEach(item => {
+            const spanEmail = item.querySelector(".col-6 span");
+            const texteEmail = spanEmail ? spanEmail.textContent.toLowerCase() : "";
+
+            if (texteEmail.includes(filtre)) {
+                item.style.display = "";
+            } else {
+                item.style.display = "none";
+            }
+        });
+    });
+});
+</script>
 {% endblock %}

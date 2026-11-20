@@ -172,6 +172,7 @@ def ajout_utilisateur():
           utilisateur5= Utilisateur('organisateur', sha256('mdp1234'.encode()).hexdigest(), 2)
           utilisateur6= Utilisateur('groupe', sha256('mdp1234'.encode()).hexdigest(), 3)
           utilisateur7= Utilisateur('utilisateur', sha256('mdp1234'.encode()).hexdigest(), 4)
+          utilisateur8= Utilisateur('user', sha256('mdp1234'.encode()).hexdigest(), 4)
           try:
                db.session.add(utilisateur1)
                db.session.add(utilisateur2)
@@ -180,6 +181,7 @@ def ajout_utilisateur():
                db.session.add(utilisateur5)
                db.session.add(utilisateur6)
                db.session.add(utilisateur7)
+               db.session.add(utilisateur8)
                db.session.commit()
           except Exception as e:
                db.session.rollback()
