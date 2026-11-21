@@ -235,13 +235,13 @@ class Utilisateur(Base, UserMixin):
     email_user = Column(Text, primary_key=True)
     mdp_user = Column(Text)
     id_role = Column(Integer, ForeignKey('Role.id_role'))
+
     enroler = relationship('Role', back_populates='lesUtilisateurs')
     enregistrer_favoris = relationship("Enregistrer_favoris", back_populates="utilisateur")
     se_preinscrire = relationship("Se_preinscrire", back_populates="utilisateur")
-    billet = relationship("Billet", back_populates="utilisateur")
+    billet = relationship("Billet", back_populates="utilisateur", cascade="all, delete-orphan")
     gerer = relationship("Gerer", back_populates="utilisateur")
     organiser = relationship("Organiser", back_populates="utilisateur")
-
     def __init__(self, email_user, mdp_user, id_role):
         self.email_user = email_user
         self.mdp_user = mdp_user
