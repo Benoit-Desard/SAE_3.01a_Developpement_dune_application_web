@@ -465,18 +465,24 @@ def ajout_gerer():
         print("Tous les gestionnaires ont été implémentés dans la BD")
 
 def ajout_organiser():
-     with app.app_context():
+    with app.app_context():
         db.session.execute(delete(Organiser))
         db.session.commit()
 
         organiser1 = Organiser(1, 'raphael.lebihan37@gmail.com')
         organiser2 = Organiser(2, 'evan.fevrier1310@gmail.com')
         organiser3 = Organiser(3, 'benoit.desard.sco@gmail.com')
+        organiser4 = Organiser(1, 'organisateur')
+        organiser5 = Organiser(2, 'organisateur')
+        organiser6 = Organiser(3, 'organisateur')
 
         try:
             db.session.add(organiser1)
             db.session.add(organiser2)
             db.session.add(organiser3)
+            db.session.add(organiser4)
+            db.session.add(organiser5)
+            db.session.add(organiser6)
             db.session.commit()
         except Exception as e:
             db.session.rollback()
