@@ -6,17 +6,21 @@ from app.models import *
 
 
 def viderPopUpMsg():
+    """
+    Supprime les messages flash (pop-up d'information) de la session.
+    Cette fonction est utilisée pour éviter l'affichage répétitif des messages flash
+    lors du passage d'une page à une autre.
+    """
     if request.method == 'GET':
         session.pop('_flashes', None)
 
-
-def parserDateTps(val):
-    if not val:
-        return None
-    return datetime.fromisoformat(val.strip())
-
-
 def parserTemps(val):
+    """Convertit le string val en objet Time
+    Args:
+        val (String): Le temps au format "HH:MM" ou "HH:MM:SS"
+    Returns:
+        time: L'objet Time correspondant au temps passé en argument, ou `None` si la valeur est vide.
+    """
     if not val:
         return None
     parts = val.strip().split(":")
@@ -24,43 +28,83 @@ def parserTemps(val):
         return time(int(parts[0]), int(parts[1]), 0)
     return time(int(parts[0]), int(parts[1]), int(parts[2]))
 
+def parserDateTps(val):
+    """
+    Convertit une chaîne de caractères en un objet `datetime`.
+    Args:
+        val (str): Chaîne de caractères représentant une date + temps (ex: '2025-04-05 14:30:00').
+    Returns:
+        datetime: Objet `datetime` correspondant à la date passée en argument, ou `None` si la valeur est vide.
+    """
+    if not val:
+        return None
+    return datetime.fromisoformat(val.strip())
 
-def clePlusRecentFestival(f):
-    return (
-        f.date_debut_festival or date.min,
-        f.date_fin_festival or date.min,
-        f.id_festival or 0,
-    )
+def festivalLePlusRecent(festival):
+    """
+    Génère un critère de tri pour déterminer le festival le plus récent.
+    Cette fonction est utilisée pour trier les festivals en fonction de leur date de début,
+    puis de leur date de fin, et de leur ID.
 
+    Args:
+        festival (Festival): Un festival contenant les attributs `date_debut_festival`, `date_fin_festival` et `id_festival`.
+
+    Returns:
+        tuple: Un tuple contenant la date de début, la date de fin et l'ID du festival, utilisé pour le tri.
+    """
+    return ( festival.date_debut_festival, festival.date_fin_festival, festival.id_festival)
 
 def getFestivalsOrganisateur():
+    """
+    Récupère la liste des festivals auxquels l'utilisateur actif est organisateur.
+    Si l'utilisateur n'est pas authentifié, retourne une liste vide.
+    La liste des festivals est triée dans l'ordre décroissant selon la date de début,
+    puis la date de fin, et enfin l'ID du festival (via la fonction `festivalLePlusRecent`).
+
+    Returns:
+        list[Festival]: Liste des festivals associés à l'utilisateur actif, triée par ordre chronologique inverse.
+    """
     if not current_user.is_authenticated:
         return []
-    email = current_user.get_id()
-    stmt = (
-        db.select(Festival)
-        .join(Organiser, Organiser.id_festival == Festival.id_festival)
-        .filter(Organiser.email_user == email)
-    )
-    festivals = db.session.execute(stmt).scalars().all()
-    festivals.sort(key=clePlusRecentFestival, reverse=True)
+    utilisateur_email = current_user.get_id()
+    requete = ( db.select(Festival) .join(Organiser, Organiser.id_festival == Festival.id_festival) .filter(Organiser.email_user == utilisateur_email))
+    festivals = db.session.execute(requete).scalars().all()
+    festivals.sort(key=festivalLePlusRecent, reverse=True)
     return festivals
 
-
 def getFestivalActuel(festivals):
+    """
+    Récupère le festival actif en fonction de l'ID stocké dans la session.
+    Si aucun festival n'est fourni ou si l'ID de la session n'est pas valide,
+    le festival actif est mis à jour et renvoyé.
+    Args:
+        festivals (list[Festival]): Liste des festivals.
+
+    Returns:
+        Festival: Le festival actif, ou `None` si la liste est vide.
+    """
     if not festivals:
         session.pop("festival_actif_id", None)
         return None
-    idsValides = {f.id_festival: f for f in festivals}
+    idValides = {}
+    for f in festivals:
+        idValides[f.id_festival] = f
     idSession = session.get("festival_actif_id")
-    if idSession in idsValides:
-        return idsValides[idSession]
+    if idSession in idValides:
+        return idValides[idSession]
     festivalRecent = festivals[0]
     session["festival_actif_id"] = festivalRecent.id_festival
     return festivalRecent
 
-
-def exigerFestivalActif(estJson=False):
+def recupFestActif(estJson=False):
+    """
+    Vérifie si un festival actif est disponible pour l'utilisateur.
+    Si aucun festival n'est attribué à l'utilisateur, un message d'erreur est renvoyé.
+    Args:
+        estJson (bool): Si `True`, renvoie une réponse JSON au lieu d'une redirection.
+    Returns:
+        tuple: Un tuple contenant `None` si aucun festival n'est attribué, `None` si aucun festival n'est attribué, et une réponse Flask (redirection ou JSON) indiquant l'erreur.
+    """
     festivals = getFestivalsOrganisateur()
     festivalActif = getFestivalActuel(festivals)
     if not festivalActif:
@@ -71,35 +115,50 @@ def exigerFestivalActif(estJson=False):
         return None, None, redirect(url_for('organisateur.accueil'))
     return festivals, festivalActif, None
 
-
-def dureeEnMinutes(t):
-    if not t:
+def dureeEnMinutes(tps):
+    """
+    Calcule la durée en minutes à partir d'un objet `time`.
+    Args:
+        tps (time): Objet `time` représentant une durée ou une heure.
+    Returns:
+        int: Durée en minutes calculée à partir de l'objet `time`, ou 60 si l'objet est vide.
+    """
+    if not tps:
         return 60
-    return t.hour * 60 + t.minute
+    return tps.hour * 60 + tps.minute
 
+def plageTotaleEvenement(even):
+    """
+    Calcule la plage horaire totale d'un événement, en tenant compte du montage et du démontage.
+    Cette fonction détermine la date et l'heure de début et de fin totales de l'événement,
+    en ajoutant le temps de montage avant le début de l'événement et le temps de démontage
+    après la fin de l'événement.
 
-def plageTotaleEvenement(ev, debutTest=None):
-    debut = debutTest or ev.date_debut_evenement
-    dureeMin = dureeEnMinutes(ev.duree)
+    Args:
+        even (Evenement): Un événement.
+
+    Returns:
+        tuple: Un tuple contenant :
+            - `datetime`: Date et heure de début totale (avant montage).
+            - `datetime`: Date et heure de fin totale (après démontage).
+    """
+    debut = even.date_debut_evenement
+    dureeMin = dureeEnMinutes(even.duree)
     fin = debut + timedelta(minutes=dureeMin)
-
     maxMontage = 0
     maxDemontage = 0
-    for sp in ev.se_produire:
+    for sp in even.se_produire:
         if sp.temps_montage:
             maxMontage = max(maxMontage, dureeEnMinutes(sp.temps_montage))
         if sp.temps_demontage:
             maxDemontage = max(maxDemontage, dureeEnMinutes(sp.temps_demontage))
-
     return debut - timedelta(minutes=maxMontage), fin + timedelta(minutes=maxDemontage)
-
 
 @organisateur_bp.route('/organisateur/', methods=['GET', 'POST'])
 @organisateur_bp.route('/organisateur/accueil/', methods=['GET', 'POST'])
 def accueil():
     viderPopUpMsg()
     festivals = getFestivalsOrganisateur()
-
     if request.method == 'POST':
         if not festivals:
             flash("Aucun festival ne vous est attribué.", "warning")
@@ -115,30 +174,21 @@ def accueil():
         return redirect(url_for('organisateur.accueil'))
 
     festivalActif = getFestivalActuel(festivals)
-    return render_template(
-        "accueilOrganisateur.html",
-        title="Accueil - Organisateurs",
-        festivals=festivals,
-        festival_actif=festivalActif,
-    )
-
+    return render_template( "accueilOrganisateur.html", title="Accueil - Organisateurs", festivals=festivals, festival_actif=festivalActif)
 
 @organisateur_bp.route('/organisateur/festival/se-retirer/', methods=['POST'])
 def seRetirerFestival():
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     idFestival = request.form.get('id_festival', type=int) or festivalActif.id_festival
     if idFestival != festivalActif.id_festival:
         flash("Sélection de festival invalide.", "warning")
         return redirect(url_for('organisateur.accueil'))
-
     lien = db.session.get(Organiser, (idFestival, current_user.get_id()))
     if not lien:
         flash("Vous n'êtes pas rattaché à ce festival.", "warning")
         return redirect(url_for('organisateur.accueil'))
-
     try:
         db.session.delete(lien)
         db.session.commit()
@@ -147,49 +197,31 @@ def seRetirerFestival():
     except Exception:
         db.session.rollback()
         flash("Impossible de vous retirer de ce festival.", "danger")
-
     return redirect(url_for('organisateur.accueil'))
 
 @organisateur_bp.route('/organisateur/hebergements/')
 def hebergements():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     listeHebergements = db.session.execute(db.select(Hebergement)).scalars().all()
-    return render_template(
-        "hebergements.html",
-        title="Administration des hébergements",
-        festival_actif=festivalActif,
-        hebergements=listeHebergements,
-    )
-
+    return render_template( "hebergements.html", title="Administration des hébergements", festival_actif=festivalActif, hebergements=listeHebergements)
 
 @organisateur_bp.route('/organisateur/hebergements/ajouter/', methods=['GET', 'POST'])
 def ajouterHebergement():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     nomPre = request.args.get('nom', '').strip()
-
     if request.method == 'POST':
         nom = request.form.get('nom_hebergement', '').strip()
         adresse = request.form.get('adresse_hebergement', '').strip()
         capacite = request.form.get('capacite_max', type=int)
-
         if not nom or not adresse or capacite is None:
             flash("Tous les champs sont obligatoires.", "danger")
-            return render_template(
-                "orgaAjoutHebergement.html",
-                festival_actif=festivalActif,
-                nom_saisi=nom,
-                adresse_saisie=adresse,
-                capacite_saisie=capacite,
-            )
-
+            return render_template( "orgaAjoutHebergement.html", festival_actif=festivalActif, nom_saisi=nom, adresse_saisie=adresse, capacite_saisie=capacite)
         try:
             nouveau = Hebergement(id_hebergement=None, nom_hebergement=nom, adresse_hebergement=adresse, capacite_max=capacite)
             db.session.add(nouveau)
@@ -199,31 +231,25 @@ def ajouterHebergement():
         except Exception:
             db.session.rollback()
             flash("Erreur lors de l'ajout de l'hébergement.", "danger")
-
     return render_template("orgaAjoutHebergement.html", festival_actif=festivalActif, nom_saisi=nomPre)
-
 
 @organisateur_bp.route('/organisateur/hebergements/modifier/<int:id_hebergement>/', methods=['GET', 'POST'])
 def modifierHebergement(id_hebergement):
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     hebergement = db.session.get(Hebergement, id_hebergement)
     if not hebergement:
         flash("Hébergement introuvable.", "warning")
         return redirect(url_for('organisateur.hebergements'))
-
     if request.method == 'POST':
         nom = request.form.get('nom_hebergement', '').strip()
         adresse = request.form.get('adresse_hebergement', '').strip()
         capacite = request.form.get('capacite_max', type=int)
-
         if not nom or not adresse or capacite is None:
             flash("Tous les champs sont obligatoires.", "danger")
             return render_template("orgaModifHebergement.html", festival_actif=festivalActif, hebergement=hebergement)
-
         try:
             hebergement.nom_hebergement = nom
             hebergement.adresse_hebergement = adresse
@@ -234,16 +260,13 @@ def modifierHebergement(id_hebergement):
         except Exception:
             db.session.rollback()
             flash("Erreur lors de la modification de l'hébergement.", "danger")
-
     return render_template("orgaModifHebergement.html", festival_actif=festivalActif, hebergement=hebergement)
-
 
 @organisateur_bp.route('/organisateur/hebergements/supprimer/<int:id_hebergement>/', methods=['POST'])
 def supprimerHebergement(id_hebergement):
-    _, _, reponseBlocage = exigerFestivalActif()
+    _, _, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     hebergement = db.session.get(Hebergement, id_hebergement)
     if hebergement:
         try:
@@ -260,55 +283,29 @@ def supprimerHebergement(id_hebergement):
 @organisateur_bp.route('/organisateur/billets/')
 def billets():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif() 
     if reponseBlocage:
         return reponseBlocage
-
-    listeBillets = db.session.execute(
-        db.select(Billet).filter(Billet.id_festival == festivalActif.id_festival)
-    ).scalars().all()
-    return render_template(
-        "billets.html",
-        title="Administration des billets",
-        festival_actif=festivalActif,
-        billets=listeBillets,
-    )
-
+    listeBillets = db.session.execute(db.select(Billet).filter(Billet.id_festival == festivalActif.id_festival)).scalars().all()
+    return render_template("billets.html", title="Administration des billets", festival_actif=festivalActif, billets=listeBillets)
 
 @organisateur_bp.route('/organisateur/billets/ajouter/', methods=['GET', 'POST'])
 def ajouterBillet():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     typePre = request.args.get('type', '').strip()
     datesBillet = db.session.execute(db.select(Date_billet)).scalars().all()
-
     if request.method == 'POST':
         typeBillet = request.form.get('type_billet', '').strip()
         prix = request.form.get('prix', '').strip()
         idDate = request.form.get('id_date_validite', type=int)
-
         if not typeBillet or not prix:
             flash("Le type de billet et le prix sont obligatoires.", "danger")
-            return render_template(
-                "orgaAjoutBillet.html",
-                festival_actif=festivalActif,
-                type_saisi=typeBillet,
-                prix_saisi=prix,
-                dates_billet=datesBillet,
-            )
-
+            return render_template( "orgaAjoutBillet.html", festival_actif=festivalActif, type_saisi=typeBillet, prix_saisi=prix, dates_billet=datesBillet)
         try:
-            nouveau = Billet(
-                id_billet=None,
-                type_billet=typeBillet,
-                prix=prix,
-                id_date_validite=idDate if idDate else None,
-                id_festival=festivalActif.id_festival,
-                email_user=None,
-            )
+            nouveau = Billet( id_billet=None, type_billet=typeBillet, prix=prix, id_date_validite=idDate if idDate else None, id_festival=festivalActif.id_festival, email_user=None)
             db.session.add(nouveau)
             db.session.commit()
             flash("Le billet a bien été ajouté.", "success")
@@ -316,33 +313,26 @@ def ajouterBillet():
         except Exception:
             db.session.rollback()
             flash("Erreur lors de l'ajout du billet.", "danger")
-
     return render_template("orgaAjoutBillet.html", festival_actif=festivalActif, type_saisi=typePre, dates_billet=datesBillet)
-
 
 @organisateur_bp.route('/organisateur/billets/modifier/<int:id_billet>/', methods=['GET', 'POST'])
 def modifierBillet(id_billet):
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     billet = db.session.get(Billet, id_billet)
     if not billet or billet.id_festival != festivalActif.id_festival:
         flash("Billet introuvable pour ce festival.", "warning")
         return redirect(url_for('organisateur.billets'))
-
     datesBillet = db.session.execute(db.select(Date_billet)).scalars().all()
-
     if request.method == 'POST':
         typeBillet = request.form.get('type_billet', '').strip()
         prix = request.form.get('prix', '').strip()
         idDate = request.form.get('id_date_validite', type=int)
-
         if not typeBillet or not prix:
             flash("Le type de billet et le prix sont obligatoires.", "danger")
             return render_template("orgaModifBillet.html", festival_actif=festivalActif, billet=billet, dates_billet=datesBillet)
-
         try:
             billet.type_billet = typeBillet
             billet.prix = prix
@@ -353,16 +343,13 @@ def modifierBillet(id_billet):
         except Exception:
             db.session.rollback()
             flash("Erreur lors de la modification du billet.", "danger")
-
     return render_template("orgaModifBillet.html", festival_actif=festivalActif, billet=billet, dates_billet=datesBillet)
-
 
 @organisateur_bp.route('/organisateur/billets/supprimer/<int:id_billet>/', methods=['POST'])
 def supprimerBillet(id_billet):
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     billet = db.session.get(Billet, id_billet)
     if billet and billet.id_festival == festivalActif.id_festival:
         try:
@@ -379,34 +366,21 @@ def supprimerBillet(id_billet):
 @organisateur_bp.route('/organisateur/evenements/')
 def evenements():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
-    stmt = (
-        db.select(Evenement)
-        .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement)
-        .filter(Se_derouler.id_festival == festivalActif.id_festival)
-    )
-    listeEvenements = db.session.execute(stmt).scalars().all()
-    return render_template(
-        "evenements.html",
-        title="Administration des événements",
-        festival_actif=festivalActif,
-        evenements=listeEvenements,
-    )
-
+    req = ( db.select(Evenement) .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement) .filter(Se_derouler.id_festival == festivalActif.id_festival))
+    listeEvenements = db.session.execute(req).scalars().all()
+    return render_template( "evenements.html", title="Administration des événements", festival_actif=festivalActif, evenements=listeEvenements)
 
 @organisateur_bp.route('/organisateur/evenements/ajouter/', methods=['GET', 'POST'])
 def ajouterEvenement():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     nomPre = request.args.get('nom', '').strip()
     lieux = db.session.execute(db.select(Lieu)).scalars().all()
-
     if request.method == 'POST':
         nom = request.form.get('nom_evenement', '').strip()
         dateDebut = parserDateTps(request.form.get('date_debut_evenement'))
@@ -415,22 +389,11 @@ def ajouterEvenement():
         estGratuit = bool(request.form.get('est_gratuit'))
         necessitePreinscription = bool(request.form.get('necessite_preinscription'))
         estPublic = bool(request.form.get('est_public'))
-
         if not nom:
             flash("Le nom de l'événement est obligatoire.", "danger")
             return render_template("orgaAjoutEvenement.html", festival_actif=festivalActif, nom_saisi=nom, lieux=lieux)
-
         try:
-            nouveau = Evenement(
-                id_evenement=None,
-                nom_evenement=nom,
-                date_debut_evenement=dateDebut,
-                duree=duree,
-                est_gratuit=estGratuit,
-                necessite_preinscription=necessitePreinscription,
-                est_public=estPublic,
-                id_lieu=idLieu if idLieu else None,
-            )
+            nouveau = Evenement( id_evenement=None, nom_evenement=nom, date_debut_evenement=dateDebut, duree=duree, est_gratuit=estGratuit, necessite_preinscription=necessitePreinscription, est_public=estPublic, id_lieu=idLieu if idLieu else None)
             db.session.add(nouveau)
             db.session.flush()
             db.session.add(Se_derouler(id_evenement=nouveau.id_evenement, id_festival=festivalActif.id_festival))
@@ -440,35 +403,28 @@ def ajouterEvenement():
         except Exception:
             db.session.rollback()
             flash("Erreur lors de l'ajout de l'événement.", "danger")
-
     return render_template("orgaAjoutEvenement.html", festival_actif=festivalActif, nom_saisi=nomPre, lieux=lieux)
-
 
 @organisateur_bp.route('/organisateur/evenements/modifier/<int:id_evenement>/', methods=['GET', 'POST'])
 def modifierEvenement(id_evenement):
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     evenement = db.session.get(Evenement, id_evenement)
     lienFestival = db.session.get(Se_derouler, (id_evenement, festivalActif.id_festival)) if evenement else None
     if not evenement or not lienFestival:
         flash("Événement introuvable pour ce festival.", "warning")
         return redirect(url_for('organisateur.evenements'))
-
     lieux = db.session.execute(db.select(Lieu)).scalars().all()
-
     if request.method == 'POST':
         nom = request.form.get('nom_evenement', '').strip()
         dateDebut = parserDateTps(request.form.get('date_debut_evenement'))
         duree = parserTemps(request.form.get('duree'))
         idLieu = request.form.get('id_lieu', type=int)
-
         if not nom:
             flash("Le nom de l'événement est obligatoire.", "danger")
             return render_template("orgaModifEvenement.html", festival_actif=festivalActif, evenement=evenement, lieux=lieux)
-
         try:
             evenement.nom_evenement = nom
             if dateDebut:
@@ -485,16 +441,13 @@ def modifierEvenement(id_evenement):
         except Exception:
             db.session.rollback()
             flash("Erreur lors de la modification de l'événement.", "danger")
-
     return render_template("orgaModifEvenement.html", festival_actif=festivalActif, evenement=evenement, lieux=lieux)
-
 
 @organisateur_bp.route('/organisateur/evenements/supprimer/<int:id_evenement>/', methods=['POST'])
 def supprimerEvenement(id_evenement):
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     evenement = db.session.get(Evenement, id_evenement)
     lienFestival = db.session.get(Se_derouler, (id_evenement, festivalActif.id_festival)) if evenement else None
     if evenement and lienFestival:
@@ -513,42 +466,29 @@ def supprimerEvenement(id_evenement):
 @organisateur_bp.route('/organisateur/groupes/')
 def groupes():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
-    stmt = (
-        db.select(Groupe)
-        .join(Participer, Participer.id_groupe == Groupe.id_groupe)
-        .filter(Participer.id_festival == festivalActif.id_festival)
-    )
-    listeGroupes = db.session.execute(stmt).scalars().all()
-    return render_template(
-        "groupes.html",
-        title="Administration des groupes",
-        festival_actif=festivalActif,
-        groupes=listeGroupes,
-    )
+    req = ( db.select(Groupe) .join(Participer, Participer.id_groupe == Groupe.id_groupe) .filter(Participer.id_festival == festivalActif.id_festival))
+    listeGroupes = db.session.execute(req).scalars().all()
+    return render_template( "groupes.html", title="Administration des groupes", festival_actif=festivalActif, groupes=listeGroupes)
 
 @organisateur_bp.route('/organisateur/groupes/modifier/<int:id_groupe>/', methods=['GET', 'POST'])
 def modifierGroupe(id_groupe):
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     groupe = db.session.get(Groupe, id_groupe)
     lienPart = db.session.get(Participer, (festivalActif.id_festival, id_groupe)) if groupe else None
     if not groupe or not lienPart:
         flash("Groupe introuvable pour ce festival.", "warning")
         return redirect(url_for('organisateur.groupes'))
-
     if request.method == 'POST':
         nom = request.form.get('nom_groupe', '').strip()
         if not nom:
             flash("Le nom du groupe est obligatoire.", "danger")
             return render_template("orgaModifGroupe.html", festival_actif=festivalActif, groupe=groupe)
-
         try:
             groupe.nom_groupe = nom
             groupe.email_groupe = request.form.get('email_groupe', '').strip()
@@ -562,16 +502,13 @@ def modifierGroupe(id_groupe):
         except Exception:
             db.session.rollback()
             flash("Erreur lors de la modification du groupe.", "danger")
-
     return render_template("orgaModifGroupe.html", festival_actif=festivalActif, groupe=groupe)
-
 
 @organisateur_bp.route('/organisateur/groupes/supprimer/<int:id_groupe>/', methods=['POST'])
 def supprimerGroupe(id_groupe):
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
     groupe = db.session.get(Groupe, id_groupe)
     lienPart = db.session.get(Participer, (festivalActif.id_festival, id_groupe)) if groupe else None
     if groupe and lienPart:
@@ -589,26 +526,17 @@ def supprimerGroupe(id_groupe):
 @organisateur_bp.route('/organisateur/planning/')
 def planning():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = exigerFestivalActif()
+    _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-
-    stmt = (
-        db.select(Evenement)
-        .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement)
-        .filter(Se_derouler.id_festival == festivalActif.id_festival)
-    )
-    evenements = [ev for ev in db.session.execute(stmt).scalars().all() if ev.date_debut_evenement]
-
+    req = ( db.select(Evenement) .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement) .filter(Se_derouler.id_festival == festivalActif.id_festival))
+    evenements = [ev for ev in db.session.execute(req).scalars().all() if ev.date_debut_evenement]
     dateDebutFest = festivalActif.date_debut_festival
     dateFinFest = festivalActif.date_fin_festival
-
     if dateDebutFest and dateFinFest and dateFinFest < dateDebutFest:
         dateFinFest = dateDebutFest
-
     lundiMin = (dateDebutFest - timedelta(days=dateDebutFest.weekday())) if dateDebutFest else None
     lundiMax = (dateFinFest - timedelta(days=dateFinFest.weekday())) if dateFinFest else None
-
     semaineStr = request.args.get('semaine', '').strip()
     dateRef = None
     if semaineStr:
@@ -616,7 +544,6 @@ def planning():
             dateRef = datetime.strptime(semaineStr, "%Y-%m-%d").date()
         except ValueError:
             dateRef = None
-
     if not dateRef:
         if dateDebutFest:
             dateRef = dateDebutFest
@@ -624,20 +551,15 @@ def planning():
             dateRef = min(ev.date_debut_evenement.date() for ev in evenements)
         else:
             dateRef = date.today()
-
     lundi = dateRef - timedelta(days=dateRef.weekday())
-
     if lundiMin and lundi < lundiMin:
         lundi = lundiMin
     if lundiMax and lundi > lundiMax:
         lundi = lundiMax
-
     peutReculer = (lundi > lundiMin) if lundiMin else True
     peutAvancer = (lundi < lundiMax) if lundiMax else True
-
     semainePrec = (lundi - timedelta(days=7)).isoformat() if peutReculer else None
     semaineSuiv = (lundi + timedelta(days=7)).isoformat() if peutAvancer else None
-
     nomsJours = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
     joursSemaine = []
     for idx in range(7):
@@ -647,14 +569,7 @@ def planning():
             dansFestival = False
         if dateFinFest and d > dateFinFest:
             dansFestival = False
-
-        joursSemaine.append({
-            "date": d,
-            "date_iso": d.isoformat(),
-            "label": f"{nomsJours[idx]} {d.strftime('%d/%m')}",
-            "dans_festival": dansFestival,
-        })
-
+        joursSemaine.append({ "date": d, "date_iso": d.isoformat(), "label": f"{nomsJours[idx]} {d.strftime('%d/%m')}", "dans_festival": dansFestival})
     evenementsPlanning = []
     for ev in evenements:
         debut = ev.date_debut_evenement
@@ -662,105 +577,53 @@ def planning():
         fin = debut + timedelta(minutes=dureeMin)
         groupesIds = [sp.id_groupe for sp in ev.se_produire]
         groupesNoms = [sp.groupe.nom_groupe for sp in ev.se_produire if sp.groupe]
-
-        evenementsPlanning.append({
-            "id_evenement": ev.id_evenement,
-            "nom_evenement": ev.nom_evenement,
-            "date_iso": debut.date().isoformat(),
-            "heure_debut_min": debut.hour * 60 + debut.minute,
-            "duree_min": dureeMin,
-            "heure_texte": f"{debut.strftime('%H:%M')} - {fin.strftime('%H:%M')}",
-            "id_lieu": ev.id_lieu,
-            "nom_lieu": ev.lieu.nom_lieu if ev.lieu else "Lieu non défini",
-            "groupes_ids": groupesIds,
-            "groupes_noms": ", ".join(groupesNoms),
-            "url_modif": url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement),
-        })
-
-    return render_template(
-        "planning.html",
-        title="Administration du planning",
-        festival_actif=festivalActif,
-        jours_semaine=joursSemaine,
-        semaine_prec=semainePrec,
-        semaine_suiv=semaineSuiv,
-        peut_reculer=peutReculer,
-        peut_avancer=peutAvancer,
-        evenements_planning=evenementsPlanning,
-    )
+        evenementsPlanning.append({ "id_evenement": ev.id_evenement, "nom_evenement": ev.nom_evenement, "date_iso": debut.date().isoformat(), "heure_debut_min": debut.hour * 60 + debut.minute, "duree_min": dureeMin, "heure_texte": f"{debut.strftime('%H:%M')} - {fin.strftime('%H:%M')}", "id_lieu": ev.id_lieu, "nom_lieu": ev.lieu.nom_lieu if ev.lieu else "Lieu non défini", "groupes_ids": groupesIds, "groupes_noms": ", ".join(groupesNoms), "url_modif": url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement)})
+    return render_template( "planning.html", title="Administration du planning", festival_actif=festivalActif, jours_semaine=joursSemaine, semaine_prec=semainePrec, semaine_suiv=semaineSuiv, peut_reculer=peutReculer, peut_avancer=peutAvancer, evenements_planning=evenementsPlanning)
 
 @organisateur_bp.route('/organisateur/planning/deplacer/', methods=['POST'])
 def deplacerEvenementPlanning():
-    _, festivalActif, reponseBlocage = exigerFestivalActif(estJson=True)
+    _, festivalActif, reponseBlocage = recupFestActif(estJson=True)
     if reponseBlocage:
         return reponseBlocage
-
     data = request.get_json(silent=True) or {}
     idEv = data.get('id_evenement')
     minutesDebut = data.get('minutes_debut')
-
     if idEv is None or minutesDebut is None:
         return jsonify({"ok": False, "message": "Données manquantes."}), 400
-
     ev = db.session.get(Evenement, int(idEv))
     lienFestival = db.session.get(Se_derouler, (int(idEv), festivalActif.id_festival)) if ev else None
     if not ev or not lienFestival or not ev.date_debut_evenement:
         return jsonify({"ok": False, "message": "Événement introuvable pour ce festival."}), 404
-
     minutesDebut = int(minutesDebut)
     dureeMin = dureeEnMinutes(ev.duree)
     if minutesDebut < 0 or (minutesDebut + dureeMin) > 24 * 60:
         return jsonify({"ok": False, "message": "L'événement dépasse les limites de la journée (00:00 - 24:00)."}), 400
-
     jourFixe = ev.date_debut_evenement.date()
     if festivalActif.date_debut_festival and jourFixe < festivalActif.date_debut_festival:
         return jsonify({"ok": False, "message": "Date antérieure au début du festival."}), 400
     if festivalActif.date_fin_festival and jourFixe > festivalActif.date_fin_festival:
         return jsonify({"ok": False, "message": "Date postérieure à la fin du festival."}), 400
-
     nouveauDebut = datetime.combine(jourFixe, time(minutesDebut // 60, minutesDebut % 60))
     nouvelleFin = nouveauDebut + timedelta(minutes=dureeMin)
     debutBloc, finBloc = plageTotaleEvenement(ev, nouveauDebut)
     groupesEv = {sp.id_groupe for sp in ev.se_produire}
-
-    autres = db.session.execute(
-        db.select(Evenement)
-        .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement)
-        .filter(
-            Se_derouler.id_festival == festivalActif.id_festival,
-            Evenement.id_evenement != ev.id_evenement,
-        )
-    ).scalars().all()
-
+    autres = db.session.execute( db.select(Evenement) .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement) .filter( Se_derouler.id_festival == festivalActif.id_festival, Evenement.id_evenement != ev.id_evenement)).scalars().all()
     for autre in autres:
         if not autre.date_debut_evenement:
             continue
         autreDebut, autreFin = plageTotaleEvenement(autre)
         if not ((debutBloc < autreFin) and (finBloc > autreDebut)):
             continue
-
         if ev.id_lieu and autre.id_lieu and ev.id_lieu == autre.id_lieu:
             nomLieu = ev.lieu.nom_lieu if ev.lieu else "ce lieu"
-            return jsonify({
-                "ok": False,
-                "message": f"Empiètement interdit : « {autre.nom_evenement} » occupe déjà {nomLieu} sur ce créneau."
-            }), 409
-
+            return jsonify({ "ok": False, "message": f"Empiètement interdit : « {autre.nom_evenement} » occupe déjà {nomLieu} sur ce créneau."}), 409
         groupesAutre = {sp.id_groupe for sp in autre.se_produire}
         if groupesEv.intersection(groupesAutre):
-            return jsonify({
-                "ok": False,
-                "message": f"Empiètement interdit : un groupe joue déjà dans « {autre.nom_evenement} » sur ce créneau."
-            }), 409
-
+            return jsonify({ "ok": False, "message": f"Empiètement interdit : un groupe joue déjà dans « {autre.nom_evenement} » sur ce créneau."}), 409
     try:
         ev.date_debut_evenement = nouveauDebut
         db.session.commit()
-        return jsonify({
-            "ok": True,
-            "heure_texte": f"{nouveauDebut.strftime('%H:%M')} - {nouvelleFin.strftime('%H:%M')}",
-            "minutes_debut": minutesDebut,
-        })
+        return jsonify({ "ok": True, "heure_texte": f"{nouveauDebut.strftime('%H:%M')} - {nouvelleFin.strftime('%H:%M')}", "minutes_debut": minutesDebut})
     except Exception:
         db.session.rollback()
         return jsonify({"ok": False, "message": "Erreur lors de la sauvegarde en base de données."}), 500
@@ -772,7 +635,6 @@ def compte():
     festivalActif = getFestivalActuel(festivals)
     return render_template("compteOrganisateur.html", title="Administration du compte", festival_actif=festivalActif)
 
-
 @organisateur_bp.route('/organisateur/compte/email/', methods=['GET', 'POST'])
 def changerEmail():
     viderPopUpMsg()
@@ -780,21 +642,16 @@ def changerEmail():
     if not utilisateur:
         flash("Compte introuvable.", "danger")
         return redirect(url_for('organisateur.compte'))
-
     if request.method == 'POST':
         nouvelEmail = request.form.get('email_user', '').strip()
         if not nouvelEmail:
             flash("L'adresse e-mail est obligatoire.", "danger")
             return render_template("orgaModifEmail.html", utilisateur=utilisateur)
-
         if nouvelEmail != utilisateur.email_user:
-            existant = db.session.execute(
-                db.select(Utilisateur).filter(Utilisateur.email_user == nouvelEmail)
-            ).scalar_one_or_none()
+            existant = db.session.execute( db.select(Utilisateur).filter(Utilisateur.email_user == nouvelEmail)).scalar_one_or_none()
             if existant:
                 flash("Cette adresse e-mail est déjà utilisée.", "danger")
                 return render_template("orgaModifEmail.html", utilisateur=utilisateur, email_saisi=nouvelEmail)
-
             try:
                 utilisateur.email_user = nouvelEmail
                 db.session.commit()
@@ -803,11 +660,8 @@ def changerEmail():
             except Exception:
                 db.session.rollback()
                 flash("Impossible de modifier l'adresse e-mail.", "danger")
-
         return redirect(url_for('organisateur.compte'))
-
     return render_template("orgaModifEmail.html", utilisateur=utilisateur)
-
 
 @organisateur_bp.route('/organisateur/compte/mdp/', methods=['GET', 'POST'])
 def changerMdp():
@@ -816,13 +670,11 @@ def changerMdp():
     if not utilisateur:
         flash("Compte introuvable.", "danger")
         return redirect(url_for('organisateur.compte'))
-
     if request.method == 'POST':
         nouveauMdp = request.form.get('mdp_user', '').strip()
         if not nouveauMdp:
             flash("Le nouveau mot de passe est obligatoire.", "danger")
             return render_template("orgaModifMdp.html", utilisateur=utilisateur)
-
         try:
             utilisateur.mdp_user = nouveauMdp
             db.session.commit()
@@ -831,9 +683,7 @@ def changerMdp():
         except Exception:
             db.session.rollback()
             flash("Erreur lors de la modification du mot de passe.", "danger")
-
     return render_template("orgaModifMdp.html", utilisateur=utilisateur)
-
 
 @organisateur_bp.route('/organisateur/compte/supprimer/', methods=['POST'])
 def supprimerCompte():
