@@ -8,46 +8,349 @@
 {% endblock %}
 
 {% block content %}
+<style>
+    .planning-wrapper {
+        overflow-x: auto;
+        background: #fff;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    }
+    .planning-grid {
+        display: grid;
+        grid-template-columns: 64px repeat(7, minmax(150px, 1fr));
+        min-width: 1120px;
+    }
+    .planning-header-cell {
+        background-color: #8b0565;
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+        padding: 0.6rem 0.4rem;
+        border-right: 1px solid rgba(255,255,255,0.2);
+        font-size: 0.85rem;
+    }
+    .planning-header-cell.hors-festival {
+        background-color: #6c757d;
+        opacity: 0.75;
+    }
+    .planning-hours-col {
+        position: relative;
+        height: 1152px;
+        background: #f8f9fa;
+        border-right: 1px solid #dee2e6;
+    }
+    .hour-label {
+        position: absolute;
+        left: 0;
+        right: 6px;
+        text-align: right;
+        font-size: 0.7rem;
+        color: #6c757d;
+        transform: translateY(-50%);
+    }
+    .planning-day-col {
+        position: relative;
+        height: 1152px;
+        border-right: 1px solid #e9ecef;
+        background-image: repeating-linear-gradient(
+            to bottom,
+            #f1f3f5 0px,
+            #f1f3f5 1px,
+            transparent 1px,
+            transparent 24px,
+            #dee2e6 24px,
+            #dee2e6 25px,
+            transparent 25px,
+            transparent 48px
+        );
+    }
+    .planning-day-col.hors-festival {
+        background-color: #f8f9fa;
+        opacity: 0.65;
+    }
+    .event-block {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        background-color: #f8f0f6;
+        border: 1px solid #d6a4c7;
+        border-left: 4px solid #8b0565;
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 0.75rem;
+        cursor: ns-resize;
+        user-select: none;
+        overflow: hidden;
+        z-index: 2;
+        transition: box-shadow 0.15s ease;
+    }
+    .event-block:hover {
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        z-index: 5;
+    }
+    .event-block.dragging {
+        opacity: 0.85;
+        box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+        z-index: 10;
+    }
+    .event-block.conflict {
+        background-color: #f8d7da;
+        border-color: #dc3545;
+        border-left-color: #dc3545;
+    }
+</style>
+
 <div class="container-fluid py-4 px-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <h1 class="fw-bold text-secondary fs-3 mb-0">Administration du planning</h1>
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ url_for('organisateur.evenements') }}" class="btn btn-primary d-flex align-items-center gap-2 text-decoration-none">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
+        <div>
+            <h1 class="fw-bold text-dark fs-3 mb-0">Administration du planning</h1>
+            <p class="text-secondary small mb-0">
+                {% if festival_actif %}
+                    Festival : <strong>{{ festival_actif.nom_festival }}</strong>
+                    {% if festival_actif.date_debut_festival and festival_actif.date_fin_festival %}
+                        (du {{ festival_actif.date_debut_festival.strftime('%d/%m/%Y') }} au {{ festival_actif.date_fin_festival.strftime('%d/%m/%Y') }})
+                    {% endif %}
+                    —
+                {% endif %}
+                Glissez un événement verticalement sur sa journée pour ajuster l'heure (cliquez sur <em>Modifier</em> pour changer de jour).
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if peut_reculer and semaine_prec %}
+                <a href="{{ url_for('organisateur.planning', semaine=semaine_prec) }}" class="btn btn-outline-dark btn-sm">
+                    <i class="bi bi-chevron-left"></i> Semaine préc.
+                </a>
+            {% else %}
+                <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                    <i class="bi bi-chevron-left"></i> Semaine préc.
+                </button>
+            {% endif %}
+
+            {% if peut_avancer and semaine_suiv %}
+                <a href="{{ url_for('organisateur.planning', semaine=semaine_suiv) }}" class="btn btn-outline-dark btn-sm">
+                    Semaine suiv. <i class="bi bi-chevron-right"></i>
+                </a>
+            {% else %}
+                <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                    Semaine suiv. <i class="bi bi-chevron-right"></i>
+                </button>
+            {% endif %}
+
+            <a href="{{ url_for('organisateur.ajouterEvenement') }}" class="btn text-white fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2 text-decoration-none" style="background-color: #8b0565; border-color: #8b0565;">
                 <i class="bi bi-plus-circle"></i> Ajouter un événement
             </a>
         </div>
-        <a href="{{ url_for('organisateur.evenements') }}" class="btn text-white fw-semibold px-3 py-2 shadow-sm d-flex align-items-center gap-2 text-decoration-none" style="background-color: #8b0565; border-color: #8b0565;">
-            <i class="bi bi-plus-circle"></i> Ajouter un événement
-        </a>
     </div>
 
-    <div class="row g-3">
-        {% for i in range(1, 7) %}
-        <div class="col-12 col-md-4 col-lg-2">
-            <div class="card shadow-sm border-0 h-100 rounded-3 overflow-hidden">
-                <div class="card-header text-white text-center fw-bold py-2" style="background-color: #8b0565;">
-                    Jour {{ i }}
-                </div>
-                <div class="card-body p-2 d-flex flex-column gap-2 bg-white">
-                    <div class="p-2 border rounded bg-light position-relative" style="border-left: 4px solid #8b0565 !important; cursor: pointer;">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">8h - 9h30</span>
-                        </div>
-                        <h2 class="fs-6 fw-bold mb-1">Esus Beats</h2>
-                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Grande scène extérieure</p>
-                    </div>
+    <div id="planning-feedback" class="mb-3"></div>
 
-                    <div class="p-2 border rounded bg-light position-relative" style="border-left: 4px solid #0d6efd !important; cursor: pointer;">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">9h - 11h</span>
-                        </div>
-                        <h2 class="fs-6 fw-bold mb-1">ElectroEvan</h2>
-                        <p class="text-muted mb-0" style="font-size: 0.75rem;">Scène principale</p>
-                    </div>
-                </div>
-            </div>
+    <div class="planning-wrapper">
+        <div class="planning-grid">
+            <div class="planning-header-cell">Heure</div>
+            {% for j in jours_semaine %}
+                <div class="planning-header-cell {% if not j.dans_festival %}hors-festival{% endif %}">{{ j.label }}</div>
+            {% endfor %}
+
+            <div class="planning-hours-col" id="planning-hours-col"></div>
+
+            {% for j in jours_semaine %}
+                <div class="planning-day-col {% if not j.dans_festival %}hors-festival{% endif %}" data-date="{{ j.date_iso }}"></div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
 </div>
+
+<script type="application/json" id="planning-data">{{ evenements_planning | tojson }}</script>
+<script type="application/json" id="planning-config">{{ {"urlDeplacer": url_for('organisateur.deplacerEvenementPlanning')} | tojson }}</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const dataEl = document.getElementById("planning-data");
+    const configEl = document.getElementById("planning-config");
+    const hoursCol = document.getElementById("planning-hours-col");
+
+    const EVENEMENTS = dataEl ? JSON.parse(dataEl.textContent) : [];
+    const CONFIG = configEl ? JSON.parse(configEl.textContent) : {};
+    const URL_DEPLACER = CONFIG.urlDeplacer || "";
+
+    const PX_PAR_HEURE = 48;
+    const PX_PAR_MIN = PX_PAR_HEURE / 60;
+    const PAS_MIN = 15;
+
+    if (hoursCol) {
+        for (let h = 0; h < 24; h++) {
+            const label = document.createElement("div");
+            label.className = "hour-label";
+            label.style.top = `${h * PX_PAR_HEURE}px`;
+            label.textContent = `${String(h).padStart(2, "0")}:00`;
+            hoursCol.appendChild(label);
+        }
+    }
+
+    const feedbackZone = document.getElementById("planning-feedback");
+    const dayCols = {};
+    document.querySelectorAll(".planning-day-col").forEach(col => {
+        dayCols[col.dataset.date] = col;
+    });
+
+    function afficherMessage(texte, type) {
+        if (!feedbackZone) return;
+        feedbackZone.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show py-2 mb-0" role="alert">
+                ${texte}
+                <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        `;
+    }
+
+    function formatMinutes(totalMin) {
+        const h = String(Math.floor(totalMin / 60)).padStart(2, "0");
+        const m = String(totalMin % 60).padStart(2, "0");
+        return `${h}:${m}`;
+    }
+
+    function detecterConflitClient(evActif, nouveauDebutMin) {
+        const finActif = nouveauDebutMin + evActif.duree_min;
+        for (const autre of EVENEMENTS) {
+            if (autre.id_evenement === evActif.id_evenement) continue;
+            if (autre.date_iso !== evActif.date_iso) continue;
+
+            const finAutre = autre.heure_debut_min + autre.duree_min;
+            const chevauche = (nouveauDebutMin < finAutre) && (finActif > autre.heure_debut_min);
+            if (!chevauche) continue;
+
+            if (evActif.id_lieu && autre.id_lieu && evActif.id_lieu === autre.id_lieu) {
+                return `Empiètement sur le lieu (${evActif.nom_lieu}) avec « ${autre.nom_evenement} ».`;
+            }
+            const groupeCommun = (evActif.groupes_ids || []).some(id => (autre.groupes_ids || []).includes(id));
+            if (groupeCommun) {
+                return `Empiètement de groupe avec « ${autre.nom_evenement} ».`;
+            }
+        }
+        return null;
+    }
+
+    function rendreEvenements() {
+        Object.values(dayCols).forEach(col => {
+            col.innerHTML = "";
+        });
+
+        EVENEMENTS.forEach(ev => {
+            const col = dayCols[ev.date_iso];
+            if (!col) return;
+
+            const bloc = document.createElement("div");
+            bloc.className = "event-block";
+            bloc.style.top = `${ev.heure_debut_min * PX_PAR_MIN}px`;
+            bloc.style.height = `${Math.max(ev.duree_min * PX_PAR_MIN, 28)}px`;
+
+            bloc.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start gap-1">
+                    <span class="badge bg-dark event-time">${ev.heure_texte}</span>
+                    <a href="${ev.url_modif}" class="btn btn-light border py-0 px-1" style="font-size: 0.65rem;" title="Modifier l'événement ou changer de jour">
+                        Modifier
+                    </a>
+                </div>
+                <div class="fw-bold text-dark text-truncate mt-1">${ev.nom_evenement}</div>
+                <div class="text-muted text-truncate" style="font-size: 0.68rem;">
+                    ${ev.nom_lieu}${ev.groupes_noms ? ' - ' + ev.groupes_noms : ''}
+                </div>
+            `;
+
+            const lienModif = bloc.querySelector("a");
+            if (lienModif) {
+                lienModif.addEventListener("mousedown", e => e.stopPropagation());
+            }
+
+            bloc.addEventListener("mousedown", function(e) {
+                if (e.button !== 0) return;
+                if (e.target && e.target.closest("a")) return;
+                e.preventDefault();
+
+                const startY = e.clientY;
+                const debutInitialMin = ev.heure_debut_min;
+                let debutCourantMin = debutInitialMin;
+
+                bloc.classList.add("dragging");
+
+                function onMouseMove(moveEvent) {
+                    const deltaY = moveEvent.clientY - startY;
+                    const deltaMin = Math.round((deltaY / PX_PAR_MIN) / PAS_MIN) * PAS_MIN;
+                    const maxDebut = (24 * 60) - ev.duree_min;
+                    debutCourantMin = Math.max(0, Math.min(maxDebut, debutInitialMin + deltaMin));
+
+                    bloc.style.top = `${debutCourantMin * PX_PAR_MIN}px`;
+                    const badgeHeure = bloc.querySelector(".event-time");
+                    if (badgeHeure) {
+                        badgeHeure.textContent = `${formatMinutes(debutCourantMin)} - ${formatMinutes(debutCourantMin + ev.duree_min)}`;
+                    }
+
+                    const conflit = detecterConflitClient(ev, debutCourantMin);
+                    bloc.classList.toggle("conflict", Boolean(conflit));
+                }
+
+                async function onMouseUp() {
+                    document.removeEventListener("mousemove", onMouseMove);
+                    document.removeEventListener("mouseup", onMouseUp);
+                    bloc.classList.remove("dragging");
+
+                    if (debutCourantMin === debutInitialMin) {
+                        bloc.classList.remove("conflict");
+                        return;
+                    }
+
+                    const conflitLocal = detecterConflitClient(ev, debutCourantMin);
+                    if (conflitLocal) {
+                        bloc.classList.remove("conflict");
+                        bloc.style.top = `${debutInitialMin * PX_PAR_MIN}px`;
+                        const badgeHeure = bloc.querySelector(".event-time");
+                        if (badgeHeure) badgeHeure.textContent = ev.heure_texte;
+                        afficherMessage(conflitLocal, "danger");
+                        return;
+                    }
+
+                    try {
+                        const resp = await fetch(URL_DEPLACER, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                id_evenement: ev.id_evenement,
+                                minutes_debut: debutCourantMin
+                            })
+                        });
+                        const res = await resp.json();
+
+                        if (!resp.ok || !res.ok) {
+                            bloc.style.top = `${debutInitialMin * PX_PAR_MIN}px`;
+                            const badgeHeure = bloc.querySelector(".event-time");
+                            if (badgeHeure) badgeHeure.textContent = ev.heure_texte;
+                            afficherMessage(res.message || "Déplacement refusé.", "danger");
+                            return;
+                        }
+
+                        ev.heure_debut_min = res.minutes_debut;
+                        ev.heure_texte = res.heure_texte;
+                        const badgeHeure = bloc.querySelector(".event-time");
+                        if (badgeHeure) badgeHeure.textContent = res.heure_texte;
+                        afficherMessage(`Horaire mis à jour (${res.heure_texte}).`, "success");
+                    } catch (err) {
+                        bloc.style.top = `${debutInitialMin * PX_PAR_MIN}px`;
+                        const badgeHeure = bloc.querySelector(".event-time");
+                        if (badgeHeure) badgeHeure.textContent = ev.heure_texte;
+                        afficherMessage("Erreur réseau lors de l'enregistrement de l'horaire.", "danger");
+                    }
+                }
+
+                document.addEventListener("mousemove", onMouseMove);
+                document.addEventListener("mouseup", onMouseUp);
+            });
+
+            col.appendChild(bloc);
+        });
+    }
+
+    rendreEvenements();
+});
+</script>
 {% endblock %}

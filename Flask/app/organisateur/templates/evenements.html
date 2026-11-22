@@ -10,28 +10,23 @@
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="mb-4">Administration des Événements</h1>
+        <h1 class="mb-0">Administration des Événements</h1>
         <p class="text-secondary fw-medium small mb-0">Gestion des événements pour le festival</p>
     </div>
-    
+
     <div class="row g-4">
         <div class="col-md-4">
             <div class="card p-3 shadow-sm border-0 rounded-3">
                 <div class="mb-3">
                     <label for="input-evenements" class="form-label fw-semibold text-secondary">Événements :</label>
-                    <div class="input-group">
-                        <input type="text" id="input-evenements" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="on">
-                        <button type="button" id="btn-fleche" class="btn btn-outline-secondary">▼</button>
-                        <ul id="liste-evenements" class="dropdown-menu w-100"></ul>
-                    </div>
+                    <form action="{{ url_for('organisateur.ajouterEvenement') }}" method="GET" class="m-0">
+                        <div class="input-group">
+                            <input type="text" id="input-evenements" name="nom" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="on">
+                            <button type="submit" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
+                        </div>
+                    </form>
                 </div>
-
                 <div id="zone-message" class="mb-3"></div>
-                <div class="d-flex gap-2">
-                    <button type="button" id="btn-modif" class="btn btn-dark">Modifier</button>
-                    <button type="button" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
-                    <button type="button" id="btn-supprimer" class="btn btn-danger">Supprimer</button>
-                </div>
             </div>
         </div>
 
@@ -39,10 +34,47 @@
             <div class="card p-3 shadow-sm border-0 rounded-3">
                 <h2 class="fs-5 fw-semibold text-dark mb-3">Liste des événements actuels</h2>
                 <div id="liste-evenements-actuels" class="liste-evenements-actuels">
-                    <!-- Les événements seront affichés ici -->
+                    {% for ev in evenements %}
+                        <div class="evenement-item row align-items-center p-2 mb-2 mx-0 border rounded-2">
+                            <div class="col-5 text-truncate">
+                                <span class="fw-semibold">{{ ev.nom_evenement }}</span>
+                                {% if ev.lieu %}<div class="text-muted small">{{ ev.lieu.nom_lieu }}</div>{% endif %}
+                            </div>
+                            <div class="col-3 text-center">
+                                <span class="text-secondary small">{{ ev.date_debut_evenement.strftime('%d/%m %H:%M') if ev.date_debut_evenement else '' }}</span>
+                            </div>
+                            <div class="col-4 text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{{ url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement) }}" class="btn btn-sm btn-outline-primary">
+                                        Modifier
+                                    </a>
+                                    <form action="{{ url_for('organisateur.supprimerEvenement', id_evenement=ev.id_evenement) }}" method="POST" class="m-0" onsubmit="return confirm('Voulez-vous vraiment supprimer cet événement ?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun événement enregistré.</p>
+                    {% endfor %}
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const inputRecherche = document.getElementById("input-evenements");
+    const items = document.querySelectorAll("#liste-evenements-actuels .evenement-item");
+    if (inputRecherche) {
+        inputRecherche.addEventListener("input", function() {
+            const filtre = inputRecherche.value.toLowerCase().trim();
+            items.forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(filtre) ? "" : "none";
+            });
+        });
+    }
+});
+</script>
 {% endblock %}
