@@ -158,6 +158,12 @@
                     </a>
                 </div>
             </div>
+
+            {% if not festival_actuel %}
+                <div class="alert alert-warning mt-4 text-center small" role="alert">
+                    Veuillez sélectionner un festival ci-dessus pour accéder aux outils d'administration.
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>
