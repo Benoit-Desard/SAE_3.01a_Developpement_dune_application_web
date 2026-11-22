@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+    <div class="accueil" style="padding-top: 60px;">
+        <div class="col-lg-12" style="margin-bottom: 60px; border-bottom: 1px solid rgba(211, 211, 211, 0.212);">
+            <h1 class="text-center" style="font-size: 60px;">Mes Favoris</h1>
+        </div>
+        {% if groupesFav|length == 0 %}
+            <div class="row">
+                <div class="col-lg-2"></div>
+                <div class="col-lg-8 alert alert-warning" style="margin-bottom: 45px;" role="alert">Vous n'avez pas encore de favoris, ajouter des favoris à votre liste pour voir <a href="{{ url_for('accueil.Accueilartistes') }}">ici</a></div>
+                <div class="col-lg-2"></div>
+            </div>
+        {% endif %}
+        {% for groupeFav in groupesFav %}
+            {% if loop.index0 % 2 == 0 %}
+                <div class="row">
+                    <div class="col-lg-2"></div>
+                    <div class="row col-lg-8">
+            {% endif %}
+            {% if loop.index0 % 2 == 1 %}
+                <div class="col-lg-2"></div>
+            {% endif %}
+            <div class="row col-lg-5" style="border: 1px solid black; padding: 0%; min-height: 220px; border-radius: 8px; background-color: white; max-height: 270px; position: relative;">
+                <img src='{{ groupeFav.photos_groupe }}' class="col-lg-4" style="padding-left: 0%; object-fit: cover;">
+                <div class="col-lg-8">
+                    <div class="row justify-content-between align-items-start">
+                        <p style="font-size: 25px; font-weight: bold; width: fit-content; max-width: 210px;">{{ groupeFav.nom_groupe }}</p>
+                        {% if current_user.is_authenticated %}
+                            <form action="{{ url_for('accueil.selection_favori', id_groupe=groupeFav.id_groupe) }}" method="post" style="display: inline; height: fit-content; width: fit-content; margin-top: 5px; margin-right: 10px;">
+                                <button type="submit" class="btn btn-warning" style="width: fit-content; height: fit-content;">
+                                    <i class="fas fa-star"></i>
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                    <p>{{ groupeFav.description_groupe }}</p>
+                    <button class="btn btn-info" style="position: absolute; bottom: 15px; right: 15px;">Détails du groupe</button>
+                </div>
+            </div>
+            {% if loop.index % 2 == 0 or loop.last %}
+                    </div>
+                    <div class="col-lg-2"></div>
+                </div>
+                <div class="col-lg-12" style="margin-bottom: 60px;"></div>
+            {% endif %}
+        {% endfor %}
+
+    </main>
+{%endblock%}
