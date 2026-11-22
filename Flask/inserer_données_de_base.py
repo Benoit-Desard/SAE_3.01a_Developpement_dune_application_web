@@ -169,11 +169,19 @@ def ajout_utilisateur():
           utilisateur2 = Utilisateur('evan.fevrier1310@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
           utilisateur3 = Utilisateur('esuscrouet@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
           utilisateur4= Utilisateur('benoit.desard.sco@gmail.com', sha256('mdp1234'.encode()).hexdigest(), 1)
+          utilisateur5= Utilisateur('organisateur', sha256('mdp1234'.encode()).hexdigest(), 2)
+          utilisateur6= Utilisateur('groupe', sha256('mdp1234'.encode()).hexdigest(), 3)
+          utilisateur7= Utilisateur('utilisateur', sha256('mdp1234'.encode()).hexdigest(), 4)
+          utilisateur8= Utilisateur('user', sha256('mdp1234'.encode()).hexdigest(), 4)
           try:
                db.session.add(utilisateur1)
                db.session.add(utilisateur2)
                db.session.add(utilisateur3)
                db.session.add(utilisateur4)
+               db.session.add(utilisateur5)
+               db.session.add(utilisateur6)
+               db.session.add(utilisateur7)
+               db.session.add(utilisateur8)
                db.session.commit()
           except Exception as e:
                db.session.rollback()
@@ -457,18 +465,24 @@ def ajout_gerer():
         print("Tous les gestionnaires ont été implémentés dans la BD")
 
 def ajout_organiser():
-     with app.app_context():
+    with app.app_context():
         db.session.execute(delete(Organiser))
         db.session.commit()
 
         organiser1 = Organiser(1, 'raphael.lebihan37@gmail.com')
         organiser2 = Organiser(2, 'evan.fevrier1310@gmail.com')
         organiser3 = Organiser(3, 'benoit.desard.sco@gmail.com')
+        organiser4 = Organiser(1, 'organisateur')
+        organiser5 = Organiser(2, 'organisateur')
+        organiser6 = Organiser(3, 'organisateur')
 
         try:
             db.session.add(organiser1)
             db.session.add(organiser2)
             db.session.add(organiser3)
+            db.session.add(organiser4)
+            db.session.add(organiser5)
+            db.session.add(organiser6)
             db.session.commit()
         except Exception as e:
             db.session.rollback()
