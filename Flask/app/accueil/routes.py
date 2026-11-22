@@ -18,10 +18,13 @@ def Accueilartistes():
     groupes = db.session.execute(
         db.select(Groupe)
     ).scalars().all()
-    favoris = db.session.execute(
-    db.select(Enregistrer_favoris.id_groupe).where(
-        Enregistrer_favoris.email_user == current_user.email_user
-    )).scalars().all()
+    if current_user.is_authenticated:
+        favoris = db.session.execute(
+        db.select(Enregistrer_favoris.id_groupe).where(
+            Enregistrer_favoris.email_user == current_user.email_user
+        )).scalars().all()
+    else:
+        favoris = []
 
     return render_template(
         "Accueilartistes.html",
@@ -40,4 +43,4 @@ def selection_favori(id_groupe):
         db.session.delete(favoris)
 
     db.session.commit()
-    return redirect(url_for('accueil.Accueilartistes'))
+    return redirect(request.referrer or url_for('accueil.Accueilartistes'))
