@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Changer l'adresse e-mail{% endblock %}
+{% block retour_button %}
+<a href="{{ url_for('organisateur.compte') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="fw-bold fs-3 mb-4">Changer l'adresse e-mail</h1>
+            <div class="card p-4 shadow-sm border-0 rounded-3">
+                <form method="POST">
+                    <div class="mb-4">
+                        <label for="email_user" class="form-label">Nouvelle adresse e-mail</label>
+                        <input type="email" id="email_user" name="email_user" class="form-control"
+                               value="{{ email_saisi if email_saisi is defined else utilisateur.email_user }}" required>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Enregistrer</button>
+                        <a href="{{ url_for('organisateur.compte') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
