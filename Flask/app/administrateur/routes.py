@@ -15,13 +15,51 @@ def administrateur_organisateurs():
     organisateurs = db.session.execute(organActuel).scalars().all()
     return render_template("adminOrganisateurs.html", title="Administration des Organisateurs", organisateurs=organisateurs)
 
-
 @administrateur_bp.route('/administrateur/utilisateurs/')
 def administrateur_utilisateurs():
     userActuel = db.select(Utilisateur).filter(Utilisateur.id_role == 4)
     utilisateurs = db.session.execute(userActuel).scalars().all()
     return render_template("adminUtilisateurs.html", title="Administration des Utilisateurs", utilisateurs=utilisateurs)
 
+@administrateur_bp.route('/administrateur/festivals/')
+def administrateur_festivals():
+    festivals = db.session.execute(db.select(Festival)).scalars().all()
+    return render_template("adminFestivals.html", title="Administration des Festivals", festivals=festivals)
+
+@administrateur_bp.route('/administrateur/hebergements/')
+def administrateur_hebergements():
+    hebergements = db.session.execute(db.select(Hebergement)).scalars().all()
+    return render_template("adminHebergements.html", title="Administration des Hébergements", hebergements=hebergements)
+
+@administrateur_bp.route('/administrateur/Groupes/')
+def administrateur_groupes():
+    groupes = db.session.execute(db.select(Groupe)).scalars().all()
+    return render_template("adminGroupes.html", title="Administration des Groupes", groupes=groupes)
+
+@administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['GET', 'POST'])
+def ajouter_festival():
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+        return render_template("adminAjoutFestival.html")
+
+    nom_festival = request.form.get('nom_festival', '').strip()
+    date_debut = request.form.get('date_debut', '').strip()
+    date_fin = request.form.get('date_fin', '').strip()
+
+    if not nom_festival or not date_debut or not date_fin:
+        flash("Le nom du festival, la date de début et la date de fin sont obligatoires.", "danger")
+        return render_template("adminAjoutFestival.html", nom_saisi=nom_festival, date_debut_saisie=date_debut, date_fin_saisie=date_fin)
+
+    try:
+        nouveau_festival = Festival(nom_festival=nom_festival, date_debut=date_debut, date_fin=date_fin)
+        db.session.add(nouveau_festival)
+        db.session.commit()
+        flash("Le festival a bien été ajouté.", "success")
+        return redirect(url_for('administrateur.administrateur_festivals'))
+    except Exception:
+        db.session.rollback()
+        flash("Erreur lors de l'ajout du festival en base de données.", "danger")
+        return render_template("adminAjoutFestival.html", nom_saisi=nom_festival, date_debut_saisie=date_debut, date_fin_saisie=date_fin)
 
 @administrateur_bp.route('/administrateur/utilisateurs/ajouter/', methods=['GET', 'POST'])
 def ajouter_utilisateur():
