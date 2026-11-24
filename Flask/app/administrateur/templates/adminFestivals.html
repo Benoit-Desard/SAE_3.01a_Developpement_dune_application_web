@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Administration des Utilisateurs{% endblock %}
+{% block title %}Administration des Festivals{% endblock %}
 
 {% block retour_button %}
 <a href="{{ url_for('administrateur.administrateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
@@ -17,9 +17,7 @@
     <div class="row g-4">
         <div class="col-md-4">
             <div class="card p-3 shadow-sm border-0 rounded-3">
-                <div class="mb-3">
-                    <!-- CORRECTION 1 : Changement de l'ID pour correspondre au JS (ou inversement) -->
-                    <label for="input-festivals" class="form-label fw-semibold text-secondary">Festivals :</label>
+                <div class="mb-3"><label for="input-festivals" class="form-label fw-semibold text-secondary">Festivals :</label>
                     <div class="input-group">
                         <input type="text" id="input-festivals" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="off">
                     </div>
@@ -28,7 +26,9 @@
                 <div class="d-flex gap-2">
                     <form action="{{ url_for('administrateur.ajouter_festival') }}" method="POST" id="form-ajout-festival" class="m-0">
                         <input type="hidden" name="nomfest" id="hidden-nom-festival">
-                        <button type="submit" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('administrateur.ajouter_festival') }}" id="btn-ajouter" class="btn btn-dark text-decoration-none">Ajouter</a>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -68,8 +68,8 @@
 document.addEventListener("DOMContentLoaded", function() {
     const inputRecherche = document.getElementById("input-festivals");
     const itemsFestivals = document.querySelectorAll("#liste-festivals-actuels .festival-item");
-    const formAjout = document.getElementById("form-ajout-festival");
-    const hiddenNom = document.getElementById("hidden-nom-festival");
+    const btnAjouter = document.getElementById("btn-ajouter");
+    const baseHref = btnAjouter ? btnAjouter.href : "";
 
     if (inputRecherche) {
         inputRecherche.addEventListener("input", function() {
@@ -78,15 +78,12 @@ document.addEventListener("DOMContentLoaded", function() {
             itemsFestivals.forEach(item => {
                 const spanNom = item.querySelector(".col-5 span");
                 const texteNom = spanNom ? spanNom.textContent.toLowerCase() : "";
-
                 item.style.display = texteNom.includes(filtre) ? "" : "none";
             });
-        });
-    }
-
-    if (formAjout && inputRecherche && hiddenNom) {
-        formAjout.addEventListener("submit", function() {
-            hiddenNom.value = inputRecherche.value.trim();
+            if (btnAjouter) {
+                const valeur = encodeURIComponent(inputRecherche.value.trim());
+                btnAjouter.href = baseHref + "?nom=" + valeur;
+            }
         });
     }
 });

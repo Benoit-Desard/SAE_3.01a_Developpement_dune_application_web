@@ -1,6 +1,7 @@
 from flask import render_template, redirect, url_for, flash, request, session
 from . import administrateur_bp
 from app.models import *
+from datetime import datetime
 
 
 @administrateur_bp.route('/administrateur/')
@@ -42,30 +43,69 @@ def administrateur_attribOrganisateur():
     organisateurs = db.session.execute(db.select(Utilisateur).filter(Utilisateur.id_role == 2)).scalars().all()
     return render_template("adminAttribOrganisateur.html", title="Attribution des Organisateurs", festivals=festivals, organisateurs=organisateurs)
 
-@administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['POST'])
+from datetime import datetime
+
+@administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['GET', 'POST'])
 def ajouter_festival():
     if request.method == 'GET':
         session.pop('_flashes', None)
-        return render_template("adminAjoutFestival.html")
+        nom_pre_rempli = request.args.get('nom', '').strip()
+        return render_template("adminAjoutFestival.html", nom_festival=nom_pre_rempli)
 
-    nom_festival = request.form.get('nom_festival', '').strip()
-    date_debut = request.form.get('date_debut', '').strip()
-    date_fin = request.form.get('date_fin', '').strip()
+    nom_festival = request.form.get('nomfest', '').strip()
+    date_debut = request.form.get('date_debut_festival', '').strip()
+    date_fin = request.form.get('date_fin_festival', '').strip()
+    nb_billets_str = request.form.get('nb_billet_festival', '').strip()
+    prix_billet_str = request.form.get('prix_billet_festival', '').strip()
 
-    if not nom_festival or not date_debut or not date_fin:
-        flash("Le nom du festival, la date de début et la date de fin sont obligatoires.", "danger")
-        return render_template("adminAjoutFestival.html", nom_saisi=nom_festival, date_debut_saisie=date_debut, date_fin_saisie=date_fin)
+    if not nom_festival or not date_debut or not date_fin or not nb_billets_str or not prix_billet_str:
+        flash("Tous les champs sont obligatoires.", "danger")
+        return render_template("adminAjoutFestival.html", nom_festival=nom_festival)
 
     try:
-        nouveau_festival = Festival(nom_festival=nom_festival, date_debut=date_debut, date_fin=date_fin)
+        try:
+            date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
+        except ValueError:
+            flash("La date de début a été saisie dans un mauvais format. Veuillez utiliser le format YYYY-MM-DD.", "danger")
+            return render_template("adminAjoutFestival.html", nom_festival=nom_festival, date_fin_festival=date_fin, nb_billet_festival=nb_billets_str, prix_billet_festival=prix_billet_str)
+
+        try:
+            date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
+        except ValueError:
+            flash("La date de fin a été saisie dans un mauvais format. Veuillez utiliser le format YYYY-MM-DD.", "danger")
+            return render_template("adminAjoutFestival.html", nom_festival=nom_festival, date_debut_festival=date_debut, nb_billet_festival=nb_billets_str, prix_billet_festival=prix_billet_str)
+
+        if date_fin_obj < date_debut_obj:
+            flash("La date de fin ne peut pas être antérieure à la date de début.", "danger")
+            return render_template("adminAjoutFestival.html", nom_festival=nom_festival, nb_billet_festival=nb_billets_str, prix_billet_festival=prix_billet_str)
+
+        try:
+            nb_billets = int(nb_billets_str)
+            if nb_billets < 0:
+                raise ValueError()
+        except ValueError:
+            flash("Le nombre de billets doit être un nombre entier positif valide.", "danger")
+            return render_template("adminAjoutFestival.html", nom_festival=nom_festival, date_debut_festival=date_debut, date_fin_festival=date_fin, prix_billet_festival=prix_billet_str)
+
+        try:
+            prix_billet = float(prix_billet_str.replace(',', '.'))
+            if prix_billet < 0:
+                raise ValueError()
+        except ValueError:
+            flash("Le prix du billet d'entrée doit être un nombre valide (ex: 15.00 ou 15,00).", "danger")
+            return render_template("adminAjoutFestival.html", nom_festival=nom_festival, date_debut_festival=date_debut, date_fin_festival=date_fin, nb_billet_festival=nb_billets_str)
+
+        nouveau_festival = Festival(id_festival=None, nom_festival=nom_festival, date_debut_festival=date_debut_obj, date_fin_festival=date_fin_obj, nb_billet_max=nb_billets, prixBillet=prix_billet)
         db.session.add(nouveau_festival)
         db.session.commit()
+        
         flash("Le festival a bien été ajouté.", "success")
         return redirect(url_for('administrateur.administrateur_festivals'))
-    except Exception:
+        
+    except Exception as e:
         db.session.rollback()
-        flash("Erreur lors de l'ajout du festival en base de données.", "danger")
-        return render_template("adminAjoutFestival.html", nom_saisi=nom_festival, date_debut_saisie=date_debut, date_fin_saisie=date_fin)
+        flash(f"Erreur lors de l'enregistrement en base de données : {e}", "danger")
+        return render_template("adminAjoutFestival.html", nom_festival=nom_festival)
 
 @administrateur_bp.route('/administrateur/utilisateurs/ajouter/', methods=['GET', 'POST'])
 def ajouter_utilisateur():
@@ -148,24 +188,53 @@ def modifier_festival(id):
         nom_festival = request.form.get('nom_festival', '').strip()
         date_debut = request.form.get('date_debut', '').strip()
         date_fin = request.form.get('date_fin', '').strip()
-        prixBillet = request.form.get('prixBillet', '').strip()
+        nb_billets_str = request.form.get('nb_billet_max', '').strip()
+        prixBillet_str = request.form.get('prixBillet', '').strip()
 
-        if not nom_festival or not date_debut or not date_fin or not prixBillet:
-            flash("Le nom du festival, la date de début, la date de fin et le prix du billet sont obligatoires.", "danger")
+        if not nom_festival or not date_debut or not date_fin or not nb_billets_str or not prixBillet_str:
+            flash("Tous les champs sont obligatoires.", "danger")
+            return render_template("adminModifFestival.html", festival=festival)
+
+        try:
+            date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
+            date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
+        except ValueError:
+            flash("Le format des dates est incorrect. Veuillez utiliser le format YYYY-MM-DD.", "danger")
+            return render_template("adminModifFestival.html", festival=festival)
+
+        if date_fin_obj < date_debut_obj:
+            flash("La date de fin ne peut pas être antérieure à la date de début.", "danger")
+            return render_template("adminModifFestival.html", festival=festival)
+
+        try:
+            nb_billets = int(nb_billets_str)
+            if nb_billets < 0:
+                raise ValueError()
+        except ValueError:
+            flash("Le nombre de billets doit être un nombre entier positif valide.", "danger")
+            return render_template("adminModifFestival.html", festival=festival)
+
+        try:
+            prix_billet = float(prixBillet_str.replace(',', '.'))
+            if prix_billet < 0:
+                raise ValueError()
+        except ValueError:
+            flash("Le prix du billet doit être un nombre valide.", "danger")
             return render_template("adminModifFestival.html", festival=festival)
 
         festival.nom_festival = nom_festival
-        festival.date_debut = date_debut
-        festival.date_fin = date_fin
-        festival.prixBillet = prixBillet
+        festival.date_debut_festival = date_debut_obj
+        festival.date_fin_festival = date_fin_obj
+        festival.nb_billet_max = nb_billets
+        festival.prixBillet = prix_billet
 
         try:
             db.session.commit()
             flash("Le festival a bien été modifié.", "success")
             return redirect(url_for('administrateur.administrateur_festivals'))
-        except Exception:
+        except Exception as e:
             db.session.rollback()
-            flash("Impossible de modifier ce festival (erreur ou contrainte en base de données).", "danger")
+            flash(f"Impossible de modifier ce festival : {e}", "danger")
             return render_template("adminModifFestival.html", festival=festival)
 
     return render_template("adminModifFestival.html", festival=festival)
