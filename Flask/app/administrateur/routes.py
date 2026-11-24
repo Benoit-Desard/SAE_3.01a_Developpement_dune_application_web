@@ -42,7 +42,7 @@ def administrateur_attribOrganisateur():
     organisateurs = db.session.execute(db.select(Utilisateur).filter(Utilisateur.id_role == 2)).scalars().all()
     return render_template("adminAttribOrganisateur.html", title="Attribution des Organisateurs", festivals=festivals, organisateurs=organisateurs)
 
-@administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['GET', 'POST'])
+@administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['POST'])
 def ajouter_festival():
     if request.method == 'GET':
         session.pop('_flashes', None)
@@ -134,6 +134,41 @@ def ajouter_organisateur():
         flash("Erreur lors de l'ajout de l'organisateur en base de données.", "danger")
         return render_template("adminAjoutOrga.html", email_saisi=email_user)
 
+@administrateur_bp.route('/administrateur/festivals/modifier/<int:id>', methods=['GET', 'POST'])
+def modifier_festival(id):
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+
+    festival = db.session.get(Festival, id)
+    if not festival:
+        flash("Festival introuvable.", "warning")
+        return redirect(url_for('administrateur.administrateur_festivals'))
+
+    if request.method == 'POST':
+        nom_festival = request.form.get('nom_festival', '').strip()
+        date_debut = request.form.get('date_debut', '').strip()
+        date_fin = request.form.get('date_fin', '').strip()
+        prixBillet = request.form.get('prixBillet', '').strip()
+
+        if not nom_festival or not date_debut or not date_fin or not prixBillet:
+            flash("Le nom du festival, la date de début, la date de fin et le prix du billet sont obligatoires.", "danger")
+            return render_template("adminModifFestival.html", festival=festival)
+
+        festival.nom_festival = nom_festival
+        festival.date_debut = date_debut
+        festival.date_fin = date_fin
+        festival.prixBillet = prixBillet
+
+        try:
+            db.session.commit()
+            flash("Le festival a bien été modifié.", "success")
+            return redirect(url_for('administrateur.administrateur_festivals'))
+        except Exception:
+            db.session.rollback()
+            flash("Impossible de modifier ce festival (erreur ou contrainte en base de données).", "danger")
+            return render_template("adminModifFestival.html", festival=festival)
+
+    return render_template("adminModifFestival.html", festival=festival)
 
 @administrateur_bp.route('/administrateur/utilisateurs/modifier/<string:email>', methods=['GET', 'POST'])
 def modifier_utilisateur(email):
@@ -272,3 +307,20 @@ def supprimer_organisateurs(email):
     else:
         flash("Organisateur introuvable.", "warning")
     return redirect(url_for('administrateur.administrateur_organisateurs'))
+
+@administrateur_bp.route('/administrateur/festivals/supprimer/<int:id>', methods=['POST'])
+def supprimer_festival(id):
+    festival = db.session.get(Festival, id)
+
+    if festival:
+        try:
+            db.session.delete(festival)
+            db.session.commit()
+            flash("Le festival a bien été supprimé.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Erreur lors de la suppression (contraintes de clés étrangères).", "danger")
+    else:
+        flash("Festival introuvable.", "warning")
+
+    return redirect(url_for('administrateur.administrateur_festivals'))
