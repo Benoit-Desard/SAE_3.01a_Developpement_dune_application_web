@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un Utilisateur{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('administrateur.administrateur_utilisateurs') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="mb-4 pb-2 border-bottom border-dark">
+                <h1 class="fw-bold text-dark fs-3 mb-1">Ajouter un utilisateur</h1>
+                <p class="text-secondary fw-medium small mb-0">Création d'un nouveau compte utilisateur</p>
+            </div>
+
+            <div class="card p-4 shadow-sm border-0 rounded-3">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="email_user" class="form-label fw-semibold text-secondary">Adresse e-mail</label>
+                        <input type="email"
+                               id="email_user"
+                               name="email_user"
+                               class="form-control"
+                               value="{{ email_saisi if email_saisi is defined else '' }}"
+                               placeholder="exemple@domaine.fr"
+                               required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="mdp_user" class="form-label fw-semibold text-secondary">Mot de passe</label>
+                        <input type="password"
+                               id="mdp_user"
+                               name="mdp_user"
+                               class="form-control"
+                               placeholder="Saisir un mot de passe"
+                               required>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Ajouter l'utilisateur</button>
+                        <a href="{{ url_for('administrateur.administrateur_utilisateurs') }}" class="btn btn-outline-secondary">
+                            Annuler
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

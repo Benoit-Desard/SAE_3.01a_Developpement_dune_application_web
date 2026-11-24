@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Administration des Utilisateurs{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('administrateur.administrateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom border-dark">
+        <h1 class="fw-bold text-dark fs-3 mb-1">Administration des Utilisateurs</h1>
+        <p class="text-secondary fw-medium small mb-0">Gestion et suivi des utilisateurs inscrits</p>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <div class="mb-3">
+                    <label for="input-utilisateurs" class="form-label fw-semibold text-secondary">Utilisateurs :</label>
+                    <div class="input-group">
+                        <input type="text" id="input-utilisateurs" class="form-control" placeholder="Saisir (ajout / recherche) ou choisir..." autocomplete="on">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <form action="{{ url_for('administrateur.ajouter_utilisateur') }}" method="GET" id="form-ajout-user" class="m-0">
+                        <input type="hidden" name="email" id="hidden-email-user">
+                        <button type="submit" id="btn-ajouter" class="btn btn-dark">Ajouter</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Liste des utilisateurs actuels</h2>
+                <div id="liste-utilisateurs-actuels" class="liste-utilisateurs-actuels">
+                    {% for utilisateur in utilisateurs %}
+                        {% if utilisateur.enroler.nom_role !="Administrateur" and utilisateur.enroler.nom_role !="Organisateur" %}
+                            <div class="utilisateur-item row align-items-center p-2 mb-2 mx-0 border rounded-2">
+                                <div class="col-5 text-truncate">
+                                    <span>{{ utilisateur.email_user }}</span>
+                                </div>
+
+                                <div class="col-3 text-center">
+                                    <span class="text-secondary small">{{ utilisateur.enroler.nom_role }}</span>
+                                </div>
+
+                                <div class="col-4 text-end">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <a href="{{ url_for('administrateur.modifier_utilisateur', email=utilisateur.email_user) }}" class="btn btn-sm btn-outline-primary">
+                                            Modifier
+                                        </a>
+                                        <form action="{{ url_for('administrateur.supprimer_utilisateur', email=utilisateur.email_user) }}" method="POST" class="m-0" onsubmit="return confirm('Voulez-vous vraiment supprimer cet utilisateur ?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const inputRecherche = document.getElementById("input-utilisateurs");
+    const itemsUtilisateurs = document.querySelectorAll("#liste-utilisateurs-actuels .utilisateur-item");
+    const formAjout = document.getElementById("form-ajout-user");
+    const hiddenEmail = document.getElementById("hidden-email-user");
+
+    if (inputRecherche) {
+        inputRecherche.addEventListener("input", function() {
+            const filtre = inputRecherche.value.toLowerCase().trim();
+
+            itemsUtilisateurs.forEach(item => {
+                const spanEmail = item.querySelector(".col-5 span");
+                const texteEmail = spanEmail ? spanEmail.textContent.toLowerCase() : "";
+
+                item.style.display = texteEmail.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    if (formAjout && inputRecherche && hiddenEmail) {
+        formAjout.addEventListener("submit", function() {
+            hiddenEmail.value = inputRecherche.value.trim();
+        });
+    }
+});
+</script>
+{% endblock %}

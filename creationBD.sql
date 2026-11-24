@@ -85,6 +85,7 @@ CREATE TABLE Hebergement (
   PRIMARY KEY (id_hebergement),
   id_hebergement  VARCHAR(42) NOT NULL,
   nom_hebergement VARCHAR(42),
+  adresse_hebergement VARCHAR(42),
   capacite_max    VARCHAR(42)
 );
 

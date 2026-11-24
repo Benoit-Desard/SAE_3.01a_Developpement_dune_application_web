@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Organisateur{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="mb-4 pb-2 border-bottom border-dark text-center">
+                <h1 class="fw-bold text-dark fs-3 mb-1">Gestion et Administration</h1>
+                <p class="text-secondary fw-medium small mb-0">Bienvenue dans l'interface d'administration en tant qu'organisateur</p>
+            </div>
+
+            {% if not festival_actif %}
+                <div class="alert alert-warning shadow-sm mb-4" role="alert">
+                    Aucun festival ne vous est actuellement attribué. Vous ne pouvez pas gérer d'hébergements, de billets, d'événements, de planning ou de groupes tant qu'un festival ne vous est pas lié.
+                </div>
+            {% endif %}
+
+            <div class="card p-3 mb-4 shadow-sm border-0 rounded-3">
+                <form method="POST" id="form-select-festival">
+                    <input type="hidden" name="id_festival" id="input-id-festival"
+                           value="{{ festival_actif.id_festival if festival_actif else '' }}">
+
+                    <label for="input-recherche-festival" class="form-label fw-semibold text-secondary">
+                        Festival actif (par défaut le plus récent) :
+                    </label>
+
+                    <div class="position-relative">
+                        <div class="input-group">
+                            <input type="text"
+                                   id="input-recherche-festival"
+                                   class="form-control"
+                                   placeholder="Rechercher ou choisir un festival..."
+                                   value="{{ festival_actif.nom_festival if festival_actif else '' }}"
+                                   autocomplete="off"
+                                   {% if not festivals %}disabled{% endif %}>
+                            <button type="button"
+                                    id="btn-fleche-festival"
+                                    class="btn btn-outline-secondary"
+                                    {% if not festivals %}disabled{% endif %}>▼</button>
+                        </div>
+
+                        <ul id="liste-festivals-dropdown" class="dropdown-menu w-100 shadow-sm" style="max-height: 240px; overflow-y: auto;">
+                            {% for f in festivals %}
+                                <li>
+                                    <button type="button"
+                                            class="dropdown-item option-festival d-flex justify-content-between align-items-center {% if festival_actif and f.id_festival == festival_actif.id_festival %}active{% endif %}"
+                                            data-id="{{ f.id_festival }}"
+                                            data-nom="{{ f.nom_festival }}">
+                                        <span>{{ f.nom_festival }}</span>
+                                        {% if f.date_debut_festival %}
+                                            <small class="{% if festival_actif and f.id_festival == festival_actif.id_festival %}text-light{% else %}text-muted{% endif %}">
+                                                {{ f.date_debut_festival.strftime('%d/%m/%Y') }}
+                                            </small>
+                                        {% endif %}
+                                    </button>
+                                </li>
+                            {% else %}
+                                <li><span class="dropdown-item-text text-muted small">Aucun festival lié à ce compte</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </form>
+
+                {% if festival_actif %}
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top">
+                        <div class="small text-secondary">
+                            Gestion en cours pour : <strong class="text-dark">{{ festival_actif.nom_festival }}</strong>
+                            {% if festival_actif.date_debut_festival %}
+                                (début : {{ festival_actif.date_debut_festival.strftime('%d/%m/%Y') }})
+                            {% endif %}
+                        </div>
+
+                        <form action="{{ url_for('organisateur.seRetirerFestival') }}"
+                              method="POST"
+                              class="m-0"
+                              onsubmit="return confirm('Voulez-vous vraiment vous retirer du festival « {{ festival_actif.nom_festival }} » ?');">
+                            <input type="hidden" name="id_festival" value="{{ festival_actif.id_festival }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1">
+                                <i class="bi bi-box-arrow-right"></i> Se retirer de ce festival
+                            </button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    {% if festival_actif %}
+                        <a href="{{ url_for('organisateur.hebergements') }}" class="text-decoration-none">
+                            <button type="button" id="btn-admin-hébergements" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-house-door fs-5"></i> Administrer les hébergements
+                            </button>
+                        </a>
+                    {% else %}
+                        <button type="button" id="btn-admin-hébergements" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" disabled>
+                            <i class="bi bi-house-door fs-5"></i> Administrer les hébergements
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-md-6">
+                    {% if festival_actif %}
+                        <a href="{{ url_for('organisateur.billets') }}" class="text-decoration-none">
+                            <button type="button" id="btn-admin-billets" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-ticket-perforated fs-5"></i> Administrer les billets
+                            </button>
+                        </a>
+                    {% else %}
+                        <button type="button" id="btn-admin-billets" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" disabled>
+                            <i class="bi bi-ticket-perforated fs-5"></i> Administrer les billets
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-md-6">
+                    {% if festival_actif %}
+                        <a href="{{ url_for('organisateur.evenements') }}" class="text-decoration-none">
+                            <button type="button" id="btn-admin-activites" class="btn btn-outline-primary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-calendar-event fs-5"></i> Administrer les évènements
+                            </button>
+                        </a>
+                    {% else %}
+                        <button type="button" id="btn-admin-activites" class="btn btn-outline-primary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" disabled>
+                            <i class="bi bi-calendar-event fs-5"></i> Administrer les évènements
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-md-6">
+                    {% if festival_actif %}
+                        <a href="{{ url_for('organisateur.planning') }}" class="text-decoration-none">
+                            <button type="button" id="btn-admin-planning" class="btn btn-outline-primary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-calendar3 fs-5"></i> Administrer le planning
+                            </button>
+                        </a>
+                    {% else %}
+                        <button type="button" id="btn-admin-planning" class="btn btn-outline-primary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" disabled>
+                            <i class="bi bi-calendar3 fs-5"></i> Administrer le planning
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-md-6">
+                    {% if festival_actif %}
+                        <a href="{{ url_for('organisateur.groupes') }}" class="text-decoration-none">
+                            <button type="button" id="btn-admin-groupes" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" style="--bs-btn-color: #8b0565; --bs-btn-border-color: #8b0565; --bs-btn-hover-bg: #8b0565; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #8b0565;">
+                                <i class="bi bi-people fs-5"></i> Administrer les groupes
+                            </button>
+                        </a>
+                    {% else %}
+                        <button type="button" id="btn-admin-groupes" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" style="--bs-btn-color: #8b0565; --bs-btn-border-color: #8b0565;" disabled>
+                            <i class="bi bi-people fs-5"></i> Administrer les groupes
+                        </button>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-md-6">
+                    <a href="{{ url_for('organisateur.compte') }}" class="text-decoration-none">
+                        <button type="button" id="btn-admin-compte" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" style="--bs-btn-color: #8b0565; --bs-btn-border-color: #8b0565; --bs-btn-hover-bg: #8b0565; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #8b0565;">
+                            <i class="bi bi-person-gear fs-5"></i> Administrer le compte
+                        </button>
+                    </a>
+                </div>
+            </div>
+
+            {% if not festival_actuel %}
+                <div class="alert alert-warning mt-4 text-center small" role="alert">
+                    Veuillez sélectionner un festival ci-dessus pour accéder aux outils d'administration.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const inputRecherche = document.getElementById("input-recherche-festival");
+    const btnFleche = document.getElementById("btn-fleche-festival");
+    const dropdown = document.getElementById("liste-festivals-dropdown");
+    const hiddenId = document.getElementById("input-id-festival");
+    const formSelect = document.getElementById("form-select-festival");
+    const options = document.querySelectorAll(".option-festival");
+
+    if (!inputRecherche || !dropdown || inputRecherche.disabled) return;
+
+    function ouvrirDropdown() {
+        dropdown.classList.add("show");
+    }
+
+    function fermerDropdown() {
+        dropdown.classList.remove("show");
+    }
+
+    function afficherToutesLesOptions() {
+        options.forEach(btn => {
+            btn.parentElement.style.display = "";
+        });
+    }
+
+    function filtrerOptions() {
+        const filtre = inputRecherche.value.toLowerCase().trim();
+        options.forEach(btn => {
+            const nom = (btn.dataset.nom || "").toLowerCase();
+            btn.parentElement.style.display = nom.includes(filtre) ? "" : "none";
+        });
+    }
+
+    inputRecherche.addEventListener("focus", function() {
+        afficherToutesLesOptions();
+        ouvrirDropdown();
+        this.select();
+    });
+
+    inputRecherche.addEventListener("click", function() {
+        afficherToutesLesOptions();
+        ouvrirDropdown();
+    });
+
+    inputRecherche.addEventListener("input", function() {
+        filtrerOptions();
+        ouvrirDropdown();
+    });
+
+    if (btnFleche) {
+        btnFleche.addEventListener("click", function(e) {
+            e.preventDefault();
+            if (dropdown.classList.contains("show")) {
+                fermerDropdown();
+            } else {
+                afficherToutesLesOptions();
+                ouvrirDropdown();
+                inputRecherche.focus();
+            }
+        });
+    }
+
+    options.forEach(btn => {
+        btn.addEventListener("click", function() {
+            const id = this.dataset.id;
+            const nom = this.dataset.nom;
+            hiddenId.value = id;
+            inputRecherche.value = nom;
+            fermerDropdown();
+            formSelect.submit();
+        });
+    });
+
+    document.addEventListener("click", function(e) {
+        if (!e.target.closest("#form-select-festival")) {
+            fermerDropdown();
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,6 +1,6 @@
 from flask_login import UserMixin
 from .app import db, login_manager
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time
+from sqlalchemy import VARCHAR, Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey
 from sqlalchemy.orm import registry
@@ -13,7 +13,7 @@ class Groupe(Base):
     id_groupe = Column(Integer, primary_key=True)
     nom_groupe = Column(Text)
     email_groupe = Column(Text)
-    description_groupe = Column(Text)
+    description_groupe = Column(VARCHAR(140))
     photos_groupe = Column(Text)
     lien_reseaux_grp = Column(Text)
     lien_videos_grp = Column(Text)
@@ -73,16 +73,18 @@ class Hebergement(Base):
     __tablename__ = 'Hebergement'
     id_hebergement = Column(Integer, primary_key=True)
     nom_hebergement = Column(Text)
+    adresse_hebergement = Column(Text)
     capacite_max = Column(Integer)
     habiter = relationship("habiter", back_populates="hebergement")
 
-    def __init__(self, id_hebergement, nom_hebergement, capacite_max):
+    def __init__(self, id_hebergement, nom_hebergement, adresse_hebergement, capacite_max):
         self.id_hebergement = id_hebergement
         self.nom_hebergement = nom_hebergement
+        self.adresse_hebergement = adresse_hebergement
         self.capacite_max = capacite_max
 
     def __str__(self):
-        return f"{self.nom_hebergement} - Capacité: {self.capacite_max}"
+        return f"{self.nom_hebergement} - {self.adresse_hebergement} - Capacité: {self.capacite_max}"
 
 class habiter(Base):
     __tablename__ = 'habiter'
@@ -105,17 +107,19 @@ class Festival(Base):
     date_debut_festival = Column(Date)
     date_fin_festival = Column(Date)
     nb_billet_max = Column(Integer)
+    prixBillet = Column(Numeric(10, 2))
     participer = relationship("Participer", back_populates="festival")
     se_derouler = relationship("Se_derouler", back_populates="festival")
     billet = relationship("Billet", back_populates="festival")
     organiser = relationship("Organiser", back_populates="festival")
 
-    def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max):
+    def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max, prixBillet):
         self.id_festival = id_festival
         self.nom_festival = nom_festival
         self.date_debut_festival = date_debut_festival
         self.date_fin_festival = date_fin_festival
         self.nb_billet_max = nb_billet_max
+        self.prixBillet = prixBillet
 
     def __str__(self):
         return f"{self.nom_festival} - {self.date_debut_festival} to {self.date_fin_festival}"
@@ -231,13 +235,13 @@ class Utilisateur(Base, UserMixin):
     email_user = Column(Text, primary_key=True)
     mdp_user = Column(Text)
     id_role = Column(Integer, ForeignKey('Role.id_role'))
+
     enroler = relationship('Role', back_populates='lesUtilisateurs')
     enregistrer_favoris = relationship("Enregistrer_favoris", back_populates="utilisateur")
     se_preinscrire = relationship("Se_preinscrire", back_populates="utilisateur")
-    billet = relationship("Billet", back_populates="utilisateur")
+    billet = relationship("Billet", back_populates="utilisateur", cascade="all, delete-orphan")
     gerer = relationship("Gerer", back_populates="utilisateur")
     organiser = relationship("Organiser", back_populates="utilisateur")
-
     def __init__(self, email_user, mdp_user, id_role):
         self.email_user = email_user
         self.mdp_user = mdp_user
