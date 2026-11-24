@@ -13,25 +13,38 @@
                     <div class="col-12 col-md-8 col-lg-5 d-flex flex-column gap-3">
                         <h2 class="text-center fst-italic mb-3">Menu</h2>
                         {% if not current_user.is_authenticated %}
-                            <a class="btn btn-info text-start" href="{{ url_for('auth.connexion') }}">
-                                <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Connexion
-                            </a>
-                            <a class="btn btn-info text-start" href="{{ url_for('auth.inscription') }}">
-                                <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
-                            </a>
+                            <div class="containerStylee">
+                                <div class="btnStylee btn-blue">
+                                    <a class="btn btn-info text-start" href="{{ url_for('auth.connexion') }}">
+                                        <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Connexion
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a class="btn btn-info text-start" href="{{ url_for('auth.inscription') }}">
+                                        <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                         {% endif %}
                         {% if current_user.id_role == 1 %}
-                            <a class="btn btn-info text-start" href="{{ url_for('administrateur.administrateur_accueil') }}">
-                                <i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Panel de gestion des rôles
-                            </a>
-                            <a class="btn btn-info text-start" href="{{ url_for('auth.deconnexion') }}">
-                                <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Deconnexion
-                            </a>
+                            <div class="containerStylee">
+                                <div class="btnStylee btn-blue">
+                                    <a class="btn btn-info text-start" href="{{ url_for('administrateur.administrateur_accueil') }}">
+                                        <i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Panel de gestion des rôles
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a class="btn btn-info text-start" href="{{ url_for('auth.deconnexion') }}">
+                                        <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Deconnexion
+                                    </a>
+                                </div>
+                            </div>
                         {% endif %}
                     </div>
                 </div>
             </div>
-            <div class="text-center" style="margin-top: 15%;">
+            <div class="text-center" style="margin-top: 10%;">
                 <p class="fs-4" style="font-family: 'Lato', sans-serif;">
                     Découvrir les artistes
                 </p>
