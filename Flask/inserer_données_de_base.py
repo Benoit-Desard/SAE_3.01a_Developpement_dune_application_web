@@ -1,9 +1,9 @@
 from hashlib import sha256
 
 from app import app, db
-from app.models import Base, Evenement, Festival, Groupe, Hebergement, Lieu, Membre, Appartenir, Participer, Utilisateur, Role, habiter , Se_produire, Se_derouler, Enregistrer_favoris, Se_preinscrire, Date_billet, Billet, Style_musical, AVOIR_TYPE, Gerer, Organiser
+from app.models import *
 from datetime import date, datetime, time
-from sqlalchemy import delete, text
+from sqlalchemy import delete
 
 
 def inserer_groupe():
