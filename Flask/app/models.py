@@ -147,7 +147,7 @@ class Lieu(Base):
     id_lieu = Column(Integer, primary_key=True)
     nom_lieu = Column(Text)
     jauge_max = Column(Integer)
-    evenement = relationship("Evenement", back_populates="lieu")
+    evenement = relationship("Evenement", back_populates="lieu", cascade="all, delete-orphan")
 
     def __init__(self, id_lieu, nom_lieu, jauge_max):
         self.id_lieu = id_lieu

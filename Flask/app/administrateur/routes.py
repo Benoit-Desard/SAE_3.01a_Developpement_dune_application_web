@@ -37,6 +37,11 @@ def administrateur_groupes():
     groupes = db.session.execute(db.select(Groupe)).scalars().all()
     return render_template("adminGroupes.html", title="Administration des Groupes", groupes=groupes)
 
+@administrateur_bp.route('/administrateur/lieux/')
+def administrateur_lieux():
+    lieux = db.session.execute(db.select(Lieu)).scalars().all()
+    return render_template("adminLieux.html", title="Administration des Lieux", lieux=lieux)
+
 @administrateur_bp.route('/administrateur/attribOrganisateur/')
 def administrateur_attribOrganisateur():
     festivals = db.session.execute(db.select(Festival)).scalars().all()
@@ -637,3 +642,101 @@ def supprimer_festival(id):
         flash("Festival introuvable.", "warning")
 
     return redirect(url_for('administrateur.administrateur_festivals'))
+
+@administrateur_bp.route('/administrateur/lieux/')
+def administrateur_lieux():
+    lieux = db.session.execute(db.select(Lieu)).scalars().all()
+    return render_template("adminLieux.html", title="Administration des Lieux", lieux=lieux)
+
+
+@administrateur_bp.route('/administrateur/lieux/ajouter/', methods=['GET', 'POST'])
+def ajouter_lieu():
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+        nom_pre_rempli = request.args.get('nom', '').strip()
+        return render_template("adminAjoutLieu.html", nom_lieu=nom_pre_rempli)
+
+    nom_lieu = request.form.get('nom_lieu', '').strip()
+    capacite_max_str = request.form.get('jauge_max', '').strip()
+
+    if not nom_lieu or not capacite_max_str:
+        flash("Tous les champs sont obligatoires.", "danger")
+        return render_template("adminAjoutLieu.html", nom_lieu=nom_lieu, jauge_max=capacite_max_str)
+
+    try:
+        jauge_max = int(capacite_max_str)
+        if jauge_max < 0:
+            raise ValueError()
+    except ValueError:
+        flash("La jauge maximale doit être un nombre entier positif.", "danger")
+        return render_template("adminAjoutLieu.html", nom_lieu=nom_lieu, jauge_max=capacite_max_str)
+
+    try:
+        nouveau_lieu = Lieu(id_lieu=None, nom_lieu=nom_lieu, jauge_max=jauge_max)
+        db.session.add(nouveau_lieu)
+        db.session.commit()
+        flash("Le lieu a bien été ajouté.", "success")
+        return redirect(url_for('administrateur.administrateur_lieux'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Erreur lors de l'enregistrement en base de données : {e}", "danger")
+        return render_template("adminAjoutLieu.html", nom_lieu=nom_lieu, jauge_max=capacite_max_str)
+
+
+@administrateur_bp.route('/administrateur/lieux/modifier/<int:id_lieu>', methods=['GET', 'POST'])
+def modifier_lieu(id_lieu):
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+
+    lieu = db.session.get(Lieu, id_lieu)
+    if not lieu:
+        flash("Lieu introuvable.", "warning")
+        return redirect(url_for('administrateur.administrateur_lieux'))
+
+    if request.method == 'POST':
+        nom_lieu = request.form.get('nom_lieu', '').strip()
+        capacite_max_str = request.form.get('jauge_max', '').strip()
+
+        if not nom_lieu or not capacite_max_str:
+            flash("Tous les champs sont obligatoires.", "danger")
+            return render_template("adminModifLieu.html", lieu=lieu)
+
+        try:
+            jauge_max = int(capacite_max_str)
+            if jauge_max < 0:
+                raise ValueError()
+        except ValueError:
+            flash("La jauge maximale doit être un nombre entier positif.", "danger")
+            return render_template("adminModifLieu.html", lieu=lieu)
+
+        lieu.nom_lieu = nom_lieu
+        lieu.jauge_max = jauge_max
+
+        try:
+            db.session.commit()
+            flash("Le lieu a bien été modifié.", "success")
+            return redirect(url_for('administrateur.administrateur_lieux'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Impossible de modifier ce lieu : {e}", "danger")
+            return render_template("adminModifLieu.html", lieu=lieu)
+
+    return render_template("adminModifLieu.html", lieu=lieu)
+
+
+@administrateur_bp.route('/administrateur/lieux/supprimer/<int:id_lieu>', methods=['POST'])
+def supprimer_lieu(id_lieu):
+    lieu = db.session.get(Lieu, id_lieu)
+
+    if lieu:
+        try:
+            db.session.delete(lieu)
+            db.session.commit()
+            flash("Le lieu a bien été supprimé.", "success")
+        except Exception as e:
+            db.session.rollback()
+            flash("Erreur lors de la suppression (contraintes de clés étrangères ou lié à des événements).", "danger")
+    else:
+        flash("Lieu introuvable.", "warning")
+
+    return redirect(url_for('administrateur.administrateur_lieux'))
