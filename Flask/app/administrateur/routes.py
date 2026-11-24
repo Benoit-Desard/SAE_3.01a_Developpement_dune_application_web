@@ -45,6 +45,183 @@ def administrateur_attribOrganisateur():
 
 from datetime import datetime
 
+@administrateur_bp.route('/administrateur/hebergements/ajouter/', methods=['GET', 'POST'])
+def ajouter_hebergement():
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+        return render_template("adminAjoutHebergement.html")
+
+    nom_hebergement = request.form.get('nom_hebergement', '').strip()
+    adresse = request.form.get('adresse_hebergement', '').strip()
+    capacite_str = request.form.get('capacite_max', '').strip()
+
+    if not nom_hebergement or not adresse or not capacite_str:
+        flash("Tous les champs sont obligatoires.", "danger")
+        return render_template("adminAjoutHebergement.html", nom_saisi=nom_hebergement, adresse_saisie=adresse, capacite_saisie=capacite_str)
+
+    try:
+        capacite = int(capacite_str)
+        if capacite < 1:
+            raise ValueError()
+    except ValueError:
+        flash("La capacité maximale doit être un nombre entier positif.", "danger")
+        return render_template("adminAjoutHebergement.html", nom_saisi=nom_hebergement, adresse_saisie=adresse, capacite_saisie=capacite_str)
+    try:
+        hebergement = Hebergement( id_hebergement=None, nom_hebergement=nom_hebergement, adresse_hebergement=adresse, capacite_max=capacite)
+        db.session.add(hebergement)
+        db.session.commit()
+        flash("L'hébergement a été ajouté avec succès.", "success")
+        return redirect(url_for('administrateur.administrateur_hebergements'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Erreur lors de l'ajout en base de données : {e}", "danger")
+        return render_template("adminAjoutHebergement.html", nom_saisi=nom_hebergement, adresse_saisie=adresse, capacite_saisie=capacite_str)
+
+@administrateur_bp.route('/administrateur/hebergements/supprimer/<int:id_hebergement>/', methods=['POST'])
+def supprimer_hebergement(id_hebergement):
+    hebergement = db.session.get(Hebergement, id_hebergement)
+    if not hebergement:
+        flash("L'hébergement n'existe pas.", "warning")
+        return redirect(url_for('administrateur.administrateur_hebergements'))
+
+    try:
+        db.session.delete(hebergement)
+        db.session.commit()
+        flash("L'hébergement a été supprimé avec succès.", "success")
+    except Exception as e:
+        db.session.rollback()
+        flash("Erreur lors de la suppression (contraintes de clés étrangères).", "danger")
+
+    return redirect(url_for('administrateur.administrateur_hebergements'))
+
+@administrateur_bp.route('/administrateur/groupes/ajouter/', methods=['GET', 'POST'])
+def ajouter_groupe():
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+        return render_template("adminAjoutGroupe.html")
+
+    nom_groupe = request.form.get('nom_groupe', '').strip()
+    email_groupe = request.form.get('email_groupe', '').strip()
+    description_groupe = request.form.get('description_groupe', '').strip()
+    lien_reseaux_grp = request.form.get('lien_reseaux_grp', '').strip()
+    lien_videos_grp = request.form.get('lien_videos_grp', '').strip()
+    photos_groupe = request.form.get('photos_groupe', '').strip()
+
+    if not nom_groupe:
+        flash("Le nom du groupe est obligatoire.", "danger")
+        return render_template("adminAjoutGroupe.html", nom_saisi=nom_groupe, email_saisi=email_groupe, description_saisie=description_groupe, reseaux_saisis=lien_reseaux_grp, videos_saisies=lien_videos_grp, photos_saisies=photos_groupe)
+
+    try:
+        nouveau_groupe = Groupe( id_groupe=None, nom_groupe=nom_groupe, email_groupe=email_groupe, description_groupe=description_groupe, photos_groupe=photos_groupe, lien_reseaux_grp=lien_reseaux_grp, lien_videos_grp=lien_videos_grp)
+        db.session.add(nouveau_groupe)
+        db.session.commit()
+        flash("Le groupe a été ajouté avec succès.", "success")
+        return redirect(url_for('administrateur.administrateur_groupes'))
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Erreur lors de l'ajout en base de données : {e}", "danger")
+        return render_template("adminAjoutGroupe.html", nom_saisi=nom_groupe, email_saisi=email_groupe, description_saisie=description_groupe, reseaux_saisis=lien_reseaux_grp, videos_saisies=lien_videos_grp, photos_saisies=photos_groupe)
+
+@administrateur_bp.route('/administrateur/groupes/modifier/<int:id_groupe>/', methods=['GET', 'POST'])
+def modifier_groupe(id_groupe):
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+
+    groupe = db.session.get(Groupe, id_groupe)
+    if not groupe:
+        flash("Groupe introuvable.", "warning")
+        return redirect(url_for('administrateur.administrateur_groupes'))
+
+    if request.method == 'POST':
+        nom_groupe = request.form.get('nom_groupe', '').strip()
+        email_groupe = request.form.get('email_groupe', '').strip()
+        description_groupe = request.form.get('description_groupe', '').strip()
+        lien_reseaux_grp = request.form.get('lien_reseaux_grp', '').strip()
+        lien_videos_grp = request.form.get('lien_videos_grp', '').strip()
+        photos_groupe = request.form.get('photos_groupe', '').strip()
+
+        if not nom_groupe:
+            flash("Le nom du groupe est obligatoire.", "danger")
+            return render_template("adminModifGroupe.html", groupe=groupe)
+
+        groupe.nom_groupe = nom_groupe
+        groupe.email_groupe = email_groupe
+        groupe.description_groupe = description_groupe
+        groupe.lien_reseaux_grp = lien_reseaux_grp
+        groupe.lien_videos_grp = lien_videos_grp
+        groupe.photos_groupe = photos_groupe
+
+        try:
+            db.session.commit()
+            flash("Le groupe a bien été modifié.", "success")
+            return redirect(url_for('administrateur.administrateur_groupes'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Impossible de modifier ce groupe : {e}", "danger")
+            return render_template("adminModifGroupe.html", groupe=groupe)
+
+    return render_template("adminModifGroupe.html", groupe=groupe)
+
+
+@administrateur_bp.route('/administrateur/groupes/supprimer/<int:id_groupe>/', methods=['POST'])
+def supprimer_groupe(id_groupe):
+    groupe = db.session.get(Groupe, id_groupe)
+    if not groupe:
+        flash("Le groupe n'existe pas.", "warning")
+        return redirect(url_for('administrateur.administrateur_groupes'))
+
+    try:
+        db.session.delete(groupe)
+        db.session.commit()
+        flash("Le groupe a été supprimé avec succès.", "success")
+    except Exception as e:
+        db.session.rollback()
+        flash("Erreur lors de la suppression (contraintes de clés étrangères).", "danger")
+
+    return redirect(url_for('administrateur.administrateur_groupes'))
+
+@administrateur_bp.route('/administrateur/hebergements/modifier/<int:id_hebergement>/', methods=['GET', 'POST'])
+def modifier_hebergement(id_hebergement):
+    if request.method == 'GET':
+        session.pop('_flashes', None)
+
+    hebergement = db.session.get(Hebergement, id_hebergement)
+    if not hebergement:
+        flash("Hébergement introuvable.", "warning")
+        return redirect(url_for('administrateur.administrateur_hebergements'))
+
+    if request.method == 'POST':
+        nom_hebergement = request.form.get('nom_hebergement', '').strip()
+        adresse = request.form.get('adresse_hebergement', '').strip()
+        capacite_str = request.form.get('capacite_max', '').strip()
+
+        if not nom_hebergement or not adresse or not capacite_str:
+            flash("Tous les champs sont obligatoires.", "danger")
+            return render_template("adminModifHebergement.html", hebergement=hebergement)
+
+        try:
+            capacite = int(capacite_str)
+            if capacite < 1:
+                raise ValueError()
+        except ValueError:
+            flash("La capacité maximale doit être un nombre entier positif.", "danger")
+            return render_template("adminModifHebergement.html", hebergement=hebergement)
+
+        hebergement.nom_hebergement = nom_hebergement
+        hebergement.adresse_hebergement = adresse
+        hebergement.capacite_max = capacite
+
+        try:
+            db.session.commit()
+            flash("L'hébergement a bien été modifié.", "success")
+            return redirect(url_for('administrateur.administrateur_hebergements'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Impossible de modifier cet hébergement : {e}", "danger")
+            return render_template("adminModifHebergement.html", hebergement=hebergement)
+
+    return render_template("adminModifHebergement.html", hebergement=hebergement)
+
 @administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['GET', 'POST'])
 def ajouter_festival():
     if request.method == 'GET':

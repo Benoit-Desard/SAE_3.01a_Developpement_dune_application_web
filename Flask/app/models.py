@@ -75,7 +75,7 @@ class Hebergement(Base):
     nom_hebergement = Column(Text)
     adresse_hebergement = Column(Text)
     capacite_max = Column(Integer)
-    habiter = relationship("habiter", back_populates="hebergement")
+    habiter = relationship("habiter", back_populates="hebergement", cascade="all, delete-orphan")
 
     def __init__(self, id_hebergement, nom_hebergement, adresse_hebergement, capacite_max):
         self.id_hebergement = id_hebergement
