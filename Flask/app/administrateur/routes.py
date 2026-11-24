@@ -36,6 +36,12 @@ def administrateur_groupes():
     groupes = db.session.execute(db.select(Groupe)).scalars().all()
     return render_template("adminGroupes.html", title="Administration des Groupes", groupes=groupes)
 
+@administrateur_bp.route('/administrateur/attribOrganisateur/')
+def administrateur_attribOrganisateur():
+    festivals = db.session.execute(db.select(Festival)).scalars().all()
+    organisateurs = db.session.execute(db.select(Utilisateur).filter(Utilisateur.id_role == 2)).scalars().all()
+    return render_template("adminAttribOrganisateur.html", title="Attribution des Organisateurs", festivals=festivals, organisateurs=organisateurs)
+
 @administrateur_bp.route('/administrateur/festivals/ajouter/', methods=['GET', 'POST'])
 def ajouter_festival():
     if request.method == 'GET':
