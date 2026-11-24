@@ -90,3 +90,7 @@ Le projet est ensuite accessible à l'adresse suivante : [http://127.0.0.1:5000/
 | 28/09/2026 | Grosse avancée de la maquette du site | Tout le groupe |
 | 05/09/2026 | Fin de la maquette et début du rapport | Tout le groupe |
 | 08/10/2026 | Fin du rapport | Tout le groupe |
+
+## Sources des pages de certains éléments CSS utilisés dans le projet
+
+https://freefrontend.com/code/2026-09-16-glowing-neon-glassmorphism-buttons-in-css/

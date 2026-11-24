@@ -20,11 +20,6 @@
                     <a href="/" class="navbar-brand"><i class="fa-solid fa-house" style="margin-right: 5px;"></i>
                         Accueil
                     </a>
-                    {% if current_user.is_authenticated %}
-                        <a href="{{ url_for('fav.favoris') }}" class="navbar-brand" style="margin-left:10px;"><i class="fa-solid fa-star" style="margin-right: 5px; color: #FFC107"></i>
-                            Favoris
-                        </a>
-                    {% endif %}
                     <span class="navbar-brand position-absolute top-50 start-50 translate-middle fw-bold">
                         FestIUT'O
                     </span>
@@ -33,25 +28,30 @@
                         {% block retour_button %}
                         {% endblock %}
                         {% if current_user.is_authenticated %}
-                            <div class="dropdown">
-                                <button
-                                    class="btn btn-outline-light dropdown-toggle"
-                                    type="button"
-                                    data-bs-toggle="dropdown">
-                                    Menu
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <a class="dropdown-item" href="{{ url_for('auth.deconnexion') }}">
-                                            Déconnexion
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
-                                            Changer le mot de passe
-                                        </a>
-                                    </li>
-                                </ul>
+                            <button class="btn btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasRight" aria-controls="offcanvasRight">Menu</button>
+                            <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasRight" aria-labelledby="offcanvasRightLabel">
+                                <div class="offcanvas-header">
+                                    <h5 id="offcanvasRightLabel">Menu</h5>
+                                    <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                                </div>
+                                <div class="offcanvas-body">
+                                    {% if current_user.is_authenticated %}
+                                        <p> Bienvenue, vous êtes connecté en temps que {{ current_user.email_user }}</p>
+                                        <p style="margin-bottom: 60px;">Que souhaitez-vous faire ?</p>
+                                        <div class="containerStylee">
+                                            {# <a href="{{ url_for('') }}" class="btn btn-info">Mes billets</a> #}
+                                            <div class="btnStylee btn-favoris">
+                                                <a href="{{ url_for('fav.favoris') }}">Consulter mes favoris</a>
+                                            </div>
+                                            <div class="btnStylee btn-blue">
+                                                <a href="{{ url_for('auth.change_password') }}">Changer de mot de passe</a>
+                                            </div>
+                                            <div class="btnStylee btn-deconnexion">
+                                                <a href="{{ url_for('auth.deconnexion') }}">Se déconnecter</a>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                </div>
                             </div>
                         {% endif %}
                     </div>
