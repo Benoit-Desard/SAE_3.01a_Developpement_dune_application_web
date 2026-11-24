@@ -40,8 +40,75 @@ def administrateur_groupes():
 @administrateur_bp.route('/administrateur/attribOrganisateur/')
 def administrateur_attribOrganisateur():
     festivals = db.session.execute(db.select(Festival)).scalars().all()
-    organisateurs = db.session.execute(db.select(Utilisateur).filter(Utilisateur.id_role == 2)).scalars().all()
-    return render_template("adminAttribOrganisateur.html", title="Attribution des Organisateurs", festivals=festivals, organisateurs=organisateurs)
+    organisateurs = db.session.execute(
+        db.select(Utilisateur).filter(Utilisateur.id_role == 2)
+    ).scalars().all()
+    
+    attributions = db.session.execute(db.select(Organiser)).scalars().all()
+    liens_existants = [f"{str(a.id_festival)}_{str(a.email_user).strip()}" for a in attributions]
+    festival_selectionne_id = request.args.get('festival_id', type=int)
+    if not festival_selectionne_id and festivals:
+        festival_selectionne_id = festivals[0].id_festival
+
+    return render_template(
+        "adminAttribOrganisateur.html",
+        title="Attribution des Organisateurs",
+        festivals=festivals,
+        organisateurs=organisateurs,
+        liens_existants=liens_existants,
+        festival_selectionne_id=festival_selectionne_id
+    )
+
+
+@administrateur_bp.route('/administrateur/attribOrganisateur/ajouter/', methods=['POST'])
+def attribuer_organisateur_festival():
+    id_festival = request.form.get('id_festival', type=int)
+    email_user = request.form.get('email_user', '').strip()
+
+    if not id_festival or not email_user:
+        flash("Informations manquantes pour l'attribution.", "danger")
+        return redirect(url_for('administrateur.administrateur_attribOrganisateur'))
+
+    existant = db.session.execute(
+        db.select(Organiser).filter_by(id_festival=id_festival, email_user=email_user)
+    ).scalar_one_or_none()
+
+    if existant:
+        flash("Cet organisateur est déjà attribué à ce festival.", "warning")
+    else:
+        try:
+            nouvelle_attrib = Organiser(id_festival=id_festival, email_user=email_user)
+            db.session.add(nouvelle_attrib)
+            db.session.commit()
+            flash(f"L'organisateur {email_user} a bien été attribué au festival.", "success")
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Erreur lors de l'attribution : {e}", "danger")
+
+    return redirect(url_for('administrateur.administrateur_attribOrganisateur', festival_id=id_festival))
+
+
+@administrateur_bp.route('/administrateur/attribOrganisateur/retirer/', methods=['POST'])
+def retirer_organisateur_festival():
+    id_festival = request.form.get('id_festival', type=int)
+    email_user = request.form.get('email_user', '').strip()
+
+    attrib = db.session.execute(
+        db.select(Organiser).filter_by(id_festival=id_festival, email_user=email_user)
+    ).scalar_one_or_none()
+
+    if not attrib:
+        flash("Cette attribution n'existe pas.", "warning")
+    else:
+        try:
+            db.session.delete(attrib)
+            db.session.commit()
+            flash(f"L'organisateur {email_user} a été retiré du festival.", "success")
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Erreur lors du retrait : {e}", "danger")
+
+    return redirect(url_for('administrateur.administrateur_attribOrganisateur', festival_id=id_festival))
 
 from datetime import datetime
 
