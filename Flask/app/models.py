@@ -300,7 +300,7 @@ class Billet(Base):
         self.email_user = email_user
 
     def __str__(self):
-        return f"Billet: {self.id_billet} - {self.type_billet} - {self.prix}"
+        return f"Billet: {self.id_billet}"
 
 class Style_musical(Base):
     __tablename__ = 'Style_musical'
