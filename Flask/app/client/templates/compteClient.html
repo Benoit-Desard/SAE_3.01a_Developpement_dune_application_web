@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Mon compte{% endblock %}
+{% block retour_button %}
+<a href="{{ url_for('client.accueil') }}" class="btn btn-outline-light me-2 text-decoration-none">
+    <i class="bi bi-arrow-left"></i> Espace client
+</a>
+{% endblock %}
+{% block content %}
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="mb-4 pb-2 border-bottom border-dark text-center">
+                <h1 class="fw-bold text-dark fs-3 mb-1">Mon compte</h1>
+                <p class="text-secondary fw-medium small mb-0">Consultez vos informations et gérez votre compte.</p>
+            </div>
+
+            <div class="card p-3 mb-4 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Mes informations</h2>
+                <div class="row align-items-center p-2 mx-0 border rounded-2">
+                    <div class="col-12 col-md-4 text-secondary small fw-semibold">Adresse e-mail</div>
+                    <div class="col-12 col-md-8">{{ current_user.email_user }}</div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                        <i class="bi bi-key"></i> Modifier mon mot de passe
+                    </a>
+                </div>
+                <div class="col-12 col-md-6">
+                    <a href="{{ url_for('fav.favoris') }}" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                        <i class="bi bi-star"></i> Mes artistes favoris
+                    </a>
+                </div>
+                <div class="col-12">
+                    <a href="{{ url_for('auth.deconnexion') }}" class="btn btn-outline-danger w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                        <i class="bi bi-box-arrow-right"></i> Se déconnecter
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

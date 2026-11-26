@@ -41,6 +41,15 @@
                                 </div>
                             </div>
                         {% endif %}
+                        {% if current_user.id_role == 4 %}
+                            <div class="containerStylee">
+                                <div class="btnStylee btn-blue">
+                                    <a class="btn btn-info text-start" href="{{ url_for('client.accueil') }}">
+                                        <i class="fa-solid fa-ticket me-2" aria-hidden="true"></i>Mon espace client
+                                    </a>
+                                </div>
+                            </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
