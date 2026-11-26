@@ -643,11 +643,6 @@ def supprimer_festival(id):
 
     return redirect(url_for('administrateur.administrateur_festivals'))
 
-@administrateur_bp.route('/administrateur/lieux/')
-def administrateur_lieux():
-    lieux = db.session.execute(db.select(Lieu)).scalars().all()
-    return render_template("adminLieux.html", title="Administration des Lieux", lieux=lieux)
-
 
 @administrateur_bp.route('/administrateur/lieux/ajouter/', methods=['GET', 'POST'])
 def ajouter_lieu():
