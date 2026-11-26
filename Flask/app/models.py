@@ -75,7 +75,7 @@ class Hebergement(Base):
     nom_hebergement = Column(Text)
     adresse_hebergement = Column(Text)
     capacite_max = Column(Integer)
-    habiter = relationship("habiter", back_populates="hebergement")
+    habiter = relationship("habiter", back_populates="hebergement", cascade="all, delete-orphan")
 
     def __init__(self, id_hebergement, nom_hebergement, adresse_hebergement, capacite_max):
         self.id_hebergement = id_hebergement
@@ -108,10 +108,10 @@ class Festival(Base):
     date_fin_festival = Column(Date)
     nb_billet_max = Column(Integer)
     prixBillet = Column(Numeric(10, 2))
-    participer = relationship("Participer", back_populates="festival")
-    se_derouler = relationship("Se_derouler", back_populates="festival")
-    billet = relationship("Billet", back_populates="festival")
-    organiser = relationship("Organiser", back_populates="festival")
+    participer = relationship("Participer", back_populates="festival", cascade="all, delete-orphan")
+    se_derouler = relationship("Se_derouler", back_populates="festival", cascade="all, delete-orphan")
+    billet = relationship("Billet", back_populates="festival", cascade="all, delete-orphan")
+    organiser = relationship("Organiser", back_populates="festival", cascade="all, delete-orphan")
 
     def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max, prixBillet):
         self.id_festival = id_festival
@@ -147,7 +147,7 @@ class Lieu(Base):
     id_lieu = Column(Integer, primary_key=True)
     nom_lieu = Column(Text)
     jauge_max = Column(Integer)
-    evenement = relationship("Evenement", back_populates="lieu")
+    evenement = relationship("Evenement", back_populates="lieu", cascade="all, delete-orphan")
 
     def __init__(self, id_lieu, nom_lieu, jauge_max):
         self.id_lieu = id_lieu
@@ -168,9 +168,9 @@ class Evenement(Base):
     est_public = Column(Boolean)
     id_lieu = Column(Integer, ForeignKey('Lieu.id_lieu'))
     lieu = relationship("Lieu", back_populates="evenement")
-    se_produire = relationship("Se_produire", back_populates="evenement")
-    se_derouler = relationship("Se_derouler", back_populates="evenement")
-    se_preinscrire = relationship("Se_preinscrire", back_populates="evenement")
+    se_produire = relationship("Se_produire", back_populates="evenement", cascade="all, delete-orphan")
+    se_derouler = relationship("Se_derouler", back_populates="evenement", cascade="all, delete-orphan")
+    se_preinscrire = relationship("Se_preinscrire", back_populates="evenement", cascade="all, delete-orphan")
 
     def __init__(self, id_evenement, nom_evenement, date_debut_evenement, duree, est_gratuit, necessite_preinscription, est_public, id_lieu):
         self.id_evenement = id_evenement

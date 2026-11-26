@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Attribution des Organisateurs{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('administrateur.administrateur_accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div id="app-data" data-liens='{{ liens_existants | tojson }}' style="display: none;"></div>
+
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom border-dark">
+        <h1 class="fw-bold text-dark fs-3 mb-1">Attribution des Organisateurs</h1>
+        <p class="text-secondary fw-medium small mb-0">Sélectionnez un festival à gauche pour gérer ses organisateurs à droite</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else 'success') }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card p-3 shadow-sm border-0 rounded-3 h-100">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">1. Choisir un Festival</h2>
+                
+                <div class="mb-3">
+                    <input type="text" id="search-festival" class="form-control" placeholder="Rechercher un festival..." autocomplete="off">
+                </div>
+
+                <div id="liste-festivals" class="list-group overflow-auto" style="max-height: 450px;">
+                    {% for festival in festivals %}
+                        <button type="button" 
+                                class="list-group-item list-group-item-action festival-btn d-flex justify-content-between align-items-center {% if festival.id_festival == festival_selectionne_id %}active bg-dark border-dark text-white{% endif %}"
+                                data-id="{{ festival.id_festival }}"
+                                data-nom="{{ festival.nom_festival }}">
+                            <div>
+                                <div class="fw-semibold">{{ festival.nom_festival }}</div>
+                                <small class="{% if festival.id_festival == festival_selectionne_id %}text-light{% else %}text-muted{% endif %}">
+                                    Du {{ festival.date_debut_festival }} au {{ festival.date_fin_festival }}
+                                </small>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun festival disponible.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card p-3 shadow-sm border-0 rounded-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="fs-5 fw-semibold text-dark mb-0">2. Gérer les Organisateurs</h2>
+                    <span id="badge-festival-actif" class="badge bg-secondary fs-6">
+                        {% for f in festivals if f.id_festival == festival_selectionne_id %}
+                            {{ f.nom_festival }}
+                        {% endfor %}
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <input type="text" id="search-organisateur" class="form-control" placeholder="Rechercher un organisateur par e-mail..." autocomplete="off">
+                </div>
+
+                <div id="liste-organisateurs" class="overflow-auto" style="max-height: 450px;">
+                    {% for orga in organisateurs %}
+                        <div class="organisateur-item row align-items-center p-2 mb-2 mx-0 border rounded-2" data-email="{{ orga.email_user }}">
+                            <div class="col-7 text-truncate">
+                                <span class="fw-semibold d-block">{{ orga.email_user }}</span>
+                                <div class="statut-texte small text-muted"></div>
+                            </div>
+                            <div class="col-5 text-end action-zone">
+                                <form action="{{ url_for('administrateur.attribuer_organisateur_festival') }}" method="POST" class="form-ajouter m-0 d-none">
+                                    <input type="hidden" name="id_festival" class="input-festival-id" value="{{ festival_selectionne_id }}">
+                                    <input type="hidden" name="email_user" value="{{ orga.email_user }}">
+                                    <button type="submit" class="btn btn-sm btn-dark w-100">
+                                        <i class="bi bi-plus-circle me-1"></i> Ajouter
+                                    </button>
+                                </form>
+
+                                <form action="{{ url_for('administrateur.retirer_organisateur_festival') }}" method="POST" class="form-retirer m-0 d-none">
+                                    <input type="hidden" name="id_festival" class="input-festival-id" value="{{ festival_selectionne_id }}">
+                                    <input type="hidden" name="email_user" value="{{ orga.email_user }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                        <i class="bi bi-trash me-1"></i> Retirer
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun organisateur enregistré dans le système.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const dataContainer = document.getElementById("app-data");
+    const liensExistants = new Set(dataContainer ? JSON.parse(dataContainer.dataset.liens) : []);
+    let festivalActifId = "{{ festival_selectionne_id or '' }}";
+
+    const btnsFestivals = document.querySelectorAll(".festival-btn");
+    const itemsOrganisateurs = document.querySelectorAll(".organisateur-item");
+    const badgeFestivalActif = document.getElementById("badge-festival-actif");
+    const searchFestival = document.getElementById("search-festival");
+    const searchOrganisateur = document.getElementById("search-organisateur");
+
+    function actualiserBoutonsOrganisateurs() {
+        if (!festivalActifId) return;
+        itemsOrganisateurs.forEach(item => {
+            const email = item.dataset.email.trim();
+            const cle = `${festivalActifId}_${email}`;
+            const estAttribue = liensExistants.has(cle);
+
+            const formAjouter = item.querySelector(".form-ajouter");
+            const formRetirer = item.querySelector(".form-retirer");
+            const statutTexte = item.querySelector(".statut-texte");
+
+            item.querySelectorAll(".input-festival-id").forEach(input => {
+                input.value = festivalActifId;
+            });
+
+            if (estAttribue) {
+                formAjouter.classList.add("d-none");
+                formRetirer.classList.remove("d-none");
+                statutTexte.textContent = "Déjà attribué à ce festival";
+                statutTexte.className = "statut-texte small text-success fw-medium";
+                item.classList.add("bg-light");
+            } else {
+                formRetirer.classList.add("d-none");
+                formAjouter.classList.remove("d-none");
+                statutTexte.textContent = "Non attribué";
+                statutTexte.className = "statut-texte small text-muted";
+                item.classList.remove("bg-light");
+            }
+        });
+    }
+
+    btnsFestivals.forEach(btn => {
+        btn.addEventListener("click", function() {
+            btnsFestivals.forEach(b => {
+                b.classList.remove("active", "bg-dark", "border-dark", "text-white");
+                const sub = b.querySelector("small");
+                if (sub) {
+                    sub.classList.remove("text-light");
+                    sub.classList.add("text-muted");
+                }
+            });
+
+            this.classList.add("active", "bg-dark", "border-dark", "text-white");
+            const subActif = this.querySelector("small");
+            if (subActif) {
+                subActif.classList.remove("text-muted");
+                subActif.classList.add("text-light");
+            }
+
+            festivalActifId = this.dataset.id;
+            if (badgeFestivalActif) {
+                badgeFestivalActif.textContent = this.dataset.nom;
+            }
+
+            actualiserBoutonsOrganisateurs();
+        });
+    });
+
+    if (searchFestival) {
+        searchFestival.addEventListener("input", function() {
+            const filtre = this.value.toLowerCase().trim();
+            btnsFestivals.forEach(btn => {
+                const nom = btn.dataset.nom.toLowerCase();
+                btn.style.display = nom.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    if (searchOrganisateur) {
+        searchOrganisateur.addEventListener("input", function() {
+            const filtre = this.value.toLowerCase().trim();
+            itemsOrganisateurs.forEach(item => {
+                const email = item.dataset.email.toLowerCase();
+                item.style.display = email.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    actualiserBoutonsOrganisateurs();
+});
+</script>
+{% endblock %}
