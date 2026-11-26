@@ -26,6 +26,8 @@ def connexion():
                 url = url_for("organisateur.accueil")
             elif user.id_role == 3:
                 url = url_for("groupes.accueil")
+            elif user.id_role == 4:
+                url = url_for("client.accueil")
             next_url = form.next.data or url
             return redirect(next_url)
         flash("Identifiant ou mot de passe incorrect.", "error")
@@ -51,11 +53,11 @@ def inscription():
             return render_template("inscription.html", form=form)
 
         password_hash = sha256(password.encode()).hexdigest()
-        db.session.add(
-            Utilisateur(email_user=email, mdp_user=password_hash, id_role=4)
-        )
+        user = Utilisateur(email_user=email, mdp_user=password_hash, id_role=4)
+        db.session.add(user)
         db.session.commit()
-        return redirect(url_for("accueil.accueil"))
+        login_user(user)
+        return redirect(url_for("client.accueil"))
 
     return render_template("inscription.html", form=form)
 
