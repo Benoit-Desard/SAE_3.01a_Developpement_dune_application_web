@@ -108,19 +108,20 @@ class Festival(Base):
     date_fin_festival = Column(Date)
     nb_billet_max = Column(Integer)
     prixBillet = Column(Numeric(10, 2))
+    lienPhoto = Column(Text)
     participer = relationship("Participer", back_populates="festival")
     se_derouler = relationship("Se_derouler", back_populates="festival")
     billet = relationship("Billet", back_populates="festival")
     organiser = relationship("Organiser", back_populates="festival")
 
-    def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max, prixBillet):
+    def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max, prixBillet, lienPhoto=None):
         self.id_festival = id_festival
         self.nom_festival = nom_festival
         self.date_debut_festival = date_debut_festival
         self.date_fin_festival = date_fin_festival
         self.nb_billet_max = nb_billet_max
         self.prixBillet = prixBillet
-
+        self.lienPhoto = lienPhoto
     def __str__(self):
         return f"{self.nom_festival} - {self.date_debut_festival} to {self.date_fin_festival}"
 
