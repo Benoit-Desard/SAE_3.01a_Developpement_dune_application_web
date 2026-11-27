@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+{% block retour_button %}
+<a href="{{ url_for('billeterie.billeterie') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+    <div class="accueil" style="padding-top: 60px;">
+        <div class="col-lg-12" style="margin-bottom: 60px; border-bottom: 1px solid rgba(211, 211, 211, 0.212);">
+            <h1 class="text-center" style="font-size: 60px;">Achat de billet pour le {{ festival.nom_festival }}</h1>
+            <h2 class="text-center" style="font-size: 30px;">Réservez vos places dès maintenant !</h2>
+        </div>
+    </div>
+{% endblock %}
