@@ -1,7 +1,7 @@
 from flask import current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from ..app import db
-from ..models import Enregistrer_favoris, Festival, Groupe, Participer
+from ..models import Billet, Enregistrer_favoris, Festival, Groupe, Participer
 from . import billeterie_bp
 
 @billeterie_bp.route('/billeterie/')
@@ -18,3 +18,27 @@ def achat(festival_id):
         return redirect(url_for('billeterie.billeterie'))
 
     return render_template('achatBillet.html', title='Achat', festival=festival, groupes=groupes)
+
+@billeterie_bp.route('/billeterie/<int:festival_id>/achat', methods=['POST'])
+def achatEnCours(festival_id):
+    festival = db.session.execute(db.select(Festival).filter_by(id_festival=festival_id)).scalar_one_or_none()
+    if festival is None:
+        return redirect(url_for('billeterie.billeterie'))
+
+    nbBillets = request.form.get('nbBillets', type=int)
+    if nbBillets is None or nbBillets <= 0:
+        flash('Le nombre de billets doit être supérieur à 0', 'erreur')
+        return redirect(url_for('billeterie.achat', festival_id=festival_id))
+
+    if nbBillets > festival.nb_billet_max:
+        flash(f'Il n\'y a pas assez de billets disponibles. Il reste {festival.nb_billet_max} billets.', 'erreur')
+        return redirect(url_for('billeterie.achat', festival_id=festival_id))
+
+    festival.nb_billet_max -= nbBillets
+    for i in range(nbBillets):
+        db.session.add(Billet(None, festival_id, current_user.email_user))
+
+    db.session.commit()
+
+    flash(f'Achat de {nbBillets} billet(s) pour le festival "{festival.nom_festival}" réussi', 'validé')
+    return redirect(url_for('billeterie.achat', festival_id=festival_id))

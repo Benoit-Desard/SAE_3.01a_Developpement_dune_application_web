@@ -289,7 +289,7 @@ class Se_preinscrire(Base):
 
 class Billet(Base):
     __tablename__ = 'Billet'
-    id_billet = Column(Integer, primary_key=True)
+    id_billet = Column(Integer, primary_key=True, autoincrement=True)
     id_festival = Column(Integer, ForeignKey('Festival.id_festival'))
     email_user = Column(Text, ForeignKey('Utilisateur.email_user'))
     utilisateur = relationship("Utilisateur", back_populates="billet")

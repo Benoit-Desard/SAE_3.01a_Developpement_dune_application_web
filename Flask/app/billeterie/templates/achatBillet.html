@@ -1,14 +1,48 @@
 {% extends "base.html" %}
-{% block content %}
 {% block retour_button %}
 <a href="{{ url_for('billeterie.billeterie') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
     <i class="bi bi-arrow-left"></i> Retour
 </a>
 {% endblock %}
-    <div class="accueil" style="padding-top: 60px;">
+{% block content %}
+    <main class="accueil" style="padding-top: 60px;">
         <div class="col-lg-12" style="margin-bottom: 60px; border-bottom: 1px solid rgba(211, 211, 211, 0.212);">
             <h1 class="text-center" style="font-size: 60px;">Achat de billet pour le {{ festival.nom_festival }}</h1>
             <h2 class="text-center" style="font-size: 30px;">Réservez vos places dès maintenant !</h2>
         </div>
-    </div>
+        <div class="row">
+            <div class="col-lg-1"></div>
+                <div class="col-lg-10">
+                    <div class="row">
+                        <div class="col-lg-4">
+                            <img src="{{ festival.lienPhoto }}" alt="Image Festival" style ="width: 100%; height: auto; border-radius: 10px;">
+                        </div>
+                    <div class="col-lg-2"></div>
+                    <div class="col-lg-6">
+                        <p>Il reste {{ festival.nb_billet_max }} billets encore disponibles pour ce festival</p>
+                        <p>Les groupes participants à ce festival sont :</p>
+                        {% for groupe in groupes %}
+                            <p>- {{ groupe.nom_groupe }}</p>
+                        {% endfor %}
+                        <form method="POST" action="{{ url_for('billeterie.achatEnCours', festival_id=festival.id_festival) }}">
+                            <div style="margin-bottom: 10px;">
+                                <label for="nbBillets" class="form-label" style="margin-bottom: 10px;">Quantité de billets :</label>
+                                <input type="number" class="form-control" id="nbBillets" name="nbBillets" min="1" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Acheter</button>
+                        </form>
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% for category, message in messages %}
+                                {% set style = 'alert-success' if category == 'validé' else 'alert-danger' %}
+                                <div class="alert {{ style }}">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+        <div class="col-lg-1"></div>
+        </div>
+    </main>
 {% endblock %}
