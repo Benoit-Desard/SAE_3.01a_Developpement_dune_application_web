@@ -151,6 +151,19 @@
                     </div>
                     <div class="col-12 col-md-6">
                         {% if festival_actif %}
+                            <a href="{{ url_for('organisateur.attribuerHebergementPage') }}" class="text-decoration-none">
+                                <button type="button" id="btn-attrib-hebergements" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 transition-all" style="--bs-btn-color: #20c997; --bs-btn-border-color: #20c997; --bs-btn-hover-bg: #20c997; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #20c997; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                                    <i class="bi bi-house-add-fill fs-5"></i> Attribuer les hébergements
+                                </button>
+                            </a>
+                        {% else %}
+                            <button type="button" id="btn-attrib-hebergements" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2" style="--bs-btn-color: #20c997; --bs-btn-border-color: #20c997;" disabled>
+                                <i class="bi bi-house-add-fill fs-5"></i> Attribuer les hébergements
+                            </button>
+                        {% endif %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        {% if festival_actif %}
                             <a href="{{ url_for('organisateur.billets') }}" class="text-decoration-none">
                                 <button type="button" id="btn-admin-billets" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 transition-all" style="--bs-btn-color: #fd7e14; --bs-btn-border-color: #fd7e14; --bs-btn-hover-bg: #fd7e14; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #fd7e14; transition: transform 0.2s ease, box-shadow 0.2s ease;">
                                     <i class="bi bi-ticket-perforated-fill fs-5"></i> Administrer les billets
@@ -162,7 +175,7 @@
                             </button>
                         {% endif %}
                     </div>
-                    <div class="col-12">
+                    <div class="col-12 col-md-6">
                         <a href="{{ url_for('organisateur.compte') }}" class="text-decoration-none">
                             <button type="button" id="btn-admin-compte" class="btn w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 transition-all" style="--bs-btn-color: #6610f2; --bs-btn-border-color: #6610f2; --bs-btn-hover-bg: #6610f2; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #6610f2; transition: transform 0.2s ease, box-shadow 0.2s ease;">
                                 <i class="bi bi-person-gear fs-5"></i> Administrer le compte
@@ -176,7 +189,6 @@
     </div>
 </div>
 
-<!-- Style CSS additionnel pour l'effet de survol dynamique -->
 <style>
     .btn:hover:not(:disabled) {
         transform: translateY(-2px);

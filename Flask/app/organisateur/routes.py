@@ -664,3 +664,82 @@ def supprimerCompte():
             db.session.rollback()
             flash("Impossible de supprimer le compte.", "danger")
     return redirect(url_for('organisateur.compte'))
+
+@organisateur_bp.route('/organisateur/hebergements/attribution/')
+def attribuerHebergementPage():
+    viderPopUpMsg()
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+    reqGroupes = (db.select(Groupe).join(Participer, Participer.id_groupe == Groupe.id_groupe).filter(Participer.id_festival == festivalActif.id_festival))
+    groupes = db.session.execute(reqGroupes).scalars().all()
+    hebergements = db.session.execute(db.select(Hebergement)).scalars().all()
+
+    liens = db.session.execute(db.select(habiter)).scalars().all()
+    liensExistants = [f"{l.id_groupe}_{l.id_hebergement}" for l in liens]
+
+    groupeSelId = request.args.get('id_groupe', type=int)
+    if not groupeSelId and groupes:
+        groupeSelId = groupes[0].id_groupe
+
+    return render_template("orgaAttribHebergement.html",title="Attribution des hébergements",festival_actif=festivalActif,groupes=groupes,hebergements=hebergements,liens_existants=liensExistants,groupe_selectionne_id=groupeSelId)
+
+@organisateur_bp.route('/organisateur/hebergements/attribuer/', methods=['POST'])
+def attribuerHebergementGroupe():
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    idGroupe = request.form.get('id_groupe', type=int)
+    idHebergement = request.form.get('id_hebergement', type=int)
+
+    lienPart = db.session.get(Participer, (festivalActif.id_festival, idGroupe)) if idGroupe else None
+    hebergement = db.session.get(Hebergement, idHebergement) if idHebergement else None
+    groupe = db.session.get(Groupe, idGroupe) if idGroupe else None
+
+    if not lienPart or not hebergement or not groupe:
+        flash("Groupe ou hébergement invalide pour ce festival.", "warning")
+        return redirect(url_for('organisateur.attribuerHebergementPage'))
+
+    existant = db.session.get(habiter, (idGroupe, idHebergement))
+    if not existant:
+        # Calcul du nombre de personnes déjà hébergées dans cet hébergement
+        nb_personnes_deja = sum(len(h.groupe.appartenances) for h in hebergement.habiter if h.groupe)
+        # Nombre de membres dans le nouveau groupe (on met un minimum de 1 si le groupe n'a pas encore de membres saisis)
+        nb_personnes_nouveau = max(len(groupe.appartenances), 1)
+
+        # Vérification de la capacité maximale
+        if hebergement.capacite_max is not None and (nb_personnes_deja + nb_personnes_nouveau > hebergement.capacite_max):
+            flash(f"Capacité insuffisante ! L'hébergement « {hebergement.nom_hebergement} » a une capacité max de {hebergement.capacite_max} (déjà {nb_personnes_deja} personnes logées, et le groupe compte {nb_personnes_nouveau} membres).", "danger")
+            return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+
+        try:
+            db.session.add(habiter(id_groupe=idGroupe, id_hebergement=idHebergement))
+            db.session.commit()
+            flash("Hébergement attribué au groupe avec succès.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Erreur lors de l'attribution de l'hébergement.", "danger")
+            
+    return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+
+
+@organisateur_bp.route('/organisateur/hebergements/retirer/', methods=['POST'])
+def retirerHebergementGroupe():
+    _, _, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    idGroupe = request.form.get('id_groupe', type=int)
+    idHebergement = request.form.get('id_hebergement', type=int)
+
+    lien = db.session.get(habiter, (idGroupe, idHebergement)) if (idGroupe and idHebergement) else None
+    if lien:
+        try:
+            db.session.delete(lien)
+            db.session.commit()
+            flash("Hébergement retiré du groupe.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Impossible de retirer cet hébergement.", "danger")
+    return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
