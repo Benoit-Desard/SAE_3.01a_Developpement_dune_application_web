@@ -1,4 +1,5 @@
 from datetime import datetime, time, date, timedelta
+from decimal import Decimal, InvalidOperation
 from flask import render_template, redirect, url_for, flash, request, session, jsonify
 from flask_login import current_user, logout_user
 from . import organisateur_bp
@@ -280,70 +281,34 @@ def supprimerHebergement(id_hebergement):
         flash("Hébergement introuvable.", "warning")
     return redirect(url_for('organisateur.hebergements'))
 
-@organisateur_bp.route('/organisateur/billets/')
+@organisateur_bp.route('/organisateur/billets/', methods=['GET', 'POST'])
 def billets():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = recupFestActif() 
-    if reponseBlocage:
-        return reponseBlocage
-    listeBillets = db.session.execute(db.select(Billet).filter(Billet.id_festival == festivalActif.id_festival)).scalars().all()
-    return render_template("billets.html", title="Administration des billets", festival_actif=festivalActif, billets=listeBillets)
-
-@organisateur_bp.route('/organisateur/billets/ajouter/', methods=['GET', 'POST'])
-def ajouterBillet():
-    viderPopUpMsg()
     _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-    typePre = request.args.get('type', '').strip()
-    datesBillet = db.session.execute(db.select(Date_billet)).scalars().all()
+
     if request.method == 'POST':
-        typeBillet = request.form.get('type_billet', '').strip()
-        prix = request.form.get('prix', '').strip()
-        idDate = request.form.get('id_date_validite', type=int)
-        if not typeBillet or not prix:
-            flash("Le type de billet et le prix sont obligatoires.", "danger")
-            return render_template( "orgaAjoutBillet.html", festival_actif=festivalActif, type_saisi=typeBillet, prix_saisi=prix, dates_billet=datesBillet)
+        prixSaisi = request.form.get('prixBillet', '').strip().replace(',', '.')
         try:
-            nouveau = Billet( id_billet=None, type_billet=typeBillet, prix=prix, id_date_validite=idDate if idDate else None, id_festival=festivalActif.id_festival, email_user=None)
-            db.session.add(nouveau)
+            nouveauPrix = Decimal(prixSaisi)
+            if not nouveauPrix.is_finite() or nouveauPrix < 0:
+                raise InvalidOperation
+            festivalActif.prixBillet = nouveauPrix
             db.session.commit()
-            flash("Le billet a bien été ajouté.", "success")
-            return redirect(url_for('organisateur.billets'))
+            flash("Le prix du billet a bien été modifié.", "success")
+        except (InvalidOperation, ValueError):
+            db.session.rollback()
+            flash("Veuillez saisir un prix valide et positif.", "danger")
         except Exception:
             db.session.rollback()
-            flash("Erreur lors de l'ajout du billet.", "danger")
-    return render_template("orgaAjoutBillet.html", festival_actif=festivalActif, type_saisi=typePre, dates_billet=datesBillet)
-
-@organisateur_bp.route('/organisateur/billets/modifier/<int:id_billet>/', methods=['GET', 'POST'])
-def modifierBillet(id_billet):
-    viderPopUpMsg()
-    _, festivalActif, reponseBlocage = recupFestActif()
-    if reponseBlocage:
-        return reponseBlocage
-    billet = db.session.get(Billet, id_billet)
-    if not billet or billet.id_festival != festivalActif.id_festival:
-        flash("Billet introuvable pour ce festival.", "warning")
+            flash("Erreur lors de la modification du prix du billet.", "danger")
         return redirect(url_for('organisateur.billets'))
-    datesBillet = db.session.execute(db.select(Date_billet)).scalars().all()
-    if request.method == 'POST':
-        typeBillet = request.form.get('type_billet', '').strip()
-        prix = request.form.get('prix', '').strip()
-        idDate = request.form.get('id_date_validite', type=int)
-        if not typeBillet or not prix:
-            flash("Le type de billet et le prix sont obligatoires.", "danger")
-            return render_template("orgaModifBillet.html", festival_actif=festivalActif, billet=billet, dates_billet=datesBillet)
-        try:
-            billet.type_billet = typeBillet
-            billet.prix = prix
-            billet.id_date_validite = idDate if idDate else None
-            db.session.commit()
-            flash("Le billet a bien été modifié.", "success")
-            return redirect(url_for('organisateur.billets'))
-        except Exception:
-            db.session.rollback()
-            flash("Erreur lors de la modification du billet.", "danger")
-    return render_template("orgaModifBillet.html", festival_actif=festivalActif, billet=billet, dates_billet=datesBillet)
+
+    listeBillets = db.session.execute(
+        db.select(Billet).filter(Billet.id_festival == festivalActif.id_festival)
+    ).scalars().all()
+    return render_template("billets.html", title="Administration des billets", festival_actif=festivalActif, billets=listeBillets)
 
 @organisateur_bp.route('/organisateur/billets/supprimer/<int:id_billet>/', methods=['POST'])
 def supprimerBillet(id_billet):
