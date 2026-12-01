@@ -128,7 +128,27 @@ def dureeEnMinutes(tps):
         return 60
     return tps.hour * 60 + tps.minute
 
-def plageTotaleEvenement(even):
+def dateEtMinutesPlanning(debut):
+    datePlanning = debut.date()
+    if debut.hour < 4:
+        datePlanning -= timedelta(days=1)
+    debutJournee = datetime.combine(datePlanning, time(8, 0))
+    minutesDepuisDebut = int((debut - debutJournee).total_seconds() // 60)
+    return datePlanning, minutesDepuisDebut
+
+def evenementDansPlageHoraire(debut, duree, festival):
+    if debut is None:
+        return True
+    datePlanning, minutesDepuisDebut = dateEtMinutesPlanning(debut)
+    if minutesDepuisDebut < 0 or minutesDepuisDebut + dureeEnMinutes(duree) > 20 * 60:
+        return False
+    if festival.date_debut_festival and datePlanning < festival.date_debut_festival:
+        return False
+    if festival.date_fin_festival and datePlanning > festival.date_fin_festival:
+        return False
+    return True
+
+def plageTotaleEvenement(even, debut=None):
     """
     Calcule la plage horaire totale d'un événement, en tenant compte du montage et du démontage.
     Cette fonction détermine la date et l'heure de début et de fin totales de l'événement,
@@ -137,13 +157,15 @@ def plageTotaleEvenement(even):
 
     Args:
         even (Evenement): Un événement.
+        debut (datetime, optional): Heure de début à utiliser à la place de celle enregistrée.
 
     Returns:
         tuple: Un tuple contenant :
             - `datetime`: Date et heure de début totale (avant montage).
             - `datetime`: Date et heure de fin totale (après démontage).
     """
-    debut = even.date_debut_evenement
+    if debut is None:
+        debut = even.date_debut_evenement
     dureeMin = dureeEnMinutes(even.duree)
     fin = debut + timedelta(minutes=dureeMin)
     maxMontage = 0
@@ -357,6 +379,9 @@ def ajouterEvenement():
         if not nom:
             flash("Le nom de l'événement est obligatoire.", "danger")
             return render_template("orgaAjoutEvenement.html", festival_actif=festivalActif, nom_saisi=nom, lieux=lieux)
+        if not evenementDansPlageHoraire(dateDebut, duree, festivalActif):
+            flash("L'événement doit se dérouler entre 08:00 et 04:00 le lendemain, et finir au plus tard à 04:00.", "danger")
+            return render_template("orgaAjoutEvenement.html", festival_actif=festivalActif, nom_saisi=nom, lieux=lieux)
         try:
             nouveau = Evenement( id_evenement=None, nom_evenement=nom, date_debut_evenement=dateDebut, duree=duree, est_gratuit=estGratuit, necessite_preinscription=necessitePreinscription, est_public=estPublic, id_lieu=idLieu if idLieu else None)
             db.session.add(nouveau)
@@ -389,6 +414,15 @@ def modifierEvenement(id_evenement):
         idLieu = request.form.get('id_lieu', type=int)
         if not nom:
             flash("Le nom de l'événement est obligatoire.", "danger")
+            return render_template("orgaModifEvenement.html", festival_actif=festivalActif, evenement=evenement, lieux=lieux)
+        debutCible = dateDebut or evenement.date_debut_evenement
+        dureeCible = duree or evenement.duree
+        horaireModifie = (
+            dateDebut != evenement.date_debut_evenement
+            or duree != evenement.duree
+        )
+        if horaireModifie and not evenementDansPlageHoraire(debutCible, dureeCible, festivalActif):
+            flash("L'événement doit se dérouler entre 08:00 et 04:00 le lendemain, et finir au plus tard à 04:00.", "danger")
             return render_template("orgaModifEvenement.html", festival_actif=festivalActif, evenement=evenement, lieux=lieux)
         try:
             evenement.nom_evenement = nom
@@ -540,9 +574,10 @@ def planning():
         debut = ev.date_debut_evenement
         dureeMin = dureeEnMinutes(ev.duree)
         fin = debut + timedelta(minutes=dureeMin)
+        datePlanning, minutesPlanning = dateEtMinutesPlanning(debut)
         groupesIds = [sp.id_groupe for sp in ev.se_produire]
         groupesNoms = [sp.groupe.nom_groupe for sp in ev.se_produire if sp.groupe]
-        evenementsPlanning.append({ "id_evenement": ev.id_evenement, "nom_evenement": ev.nom_evenement, "date_iso": debut.date().isoformat(), "heure_debut_min": debut.hour * 60 + debut.minute, "duree_min": dureeMin, "heure_texte": f"{debut.strftime('%H:%M')} - {fin.strftime('%H:%M')}", "id_lieu": ev.id_lieu, "nom_lieu": ev.lieu.nom_lieu if ev.lieu else "Lieu non défini", "groupes_ids": groupesIds, "groupes_noms": ", ".join(groupesNoms), "url_modif": url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement)})
+        evenementsPlanning.append({ "id_evenement": ev.id_evenement, "nom_evenement": ev.nom_evenement, "date_iso": datePlanning.isoformat(), "heure_debut_min": minutesPlanning, "duree_min": dureeMin, "heure_texte": f"{debut.strftime('%H:%M')} - {fin.strftime('%H:%M')}", "id_lieu": ev.id_lieu, "nom_lieu": ev.lieu.nom_lieu if ev.lieu else "Lieu non défini", "groupes_ids": groupesIds, "groupes_noms": ", ".join(groupesNoms), "url_modif": url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement)})
     return render_template( "planning.html", title="Administration du planning", festival_actif=festivalActif, jours_semaine=joursSemaine, semaine_prec=semainePrec, semaine_suiv=semaineSuiv, peut_reculer=peutReculer, peut_avancer=peutAvancer, evenements_planning=evenementsPlanning)
 
 @organisateur_bp.route('/organisateur/planning/deplacer/', methods=['POST'])
@@ -553,22 +588,26 @@ def deplacerEvenementPlanning():
     data = request.get_json(silent=True) or {}
     idEv = data.get('id_evenement')
     minutesDebut = data.get('minutes_debut')
-    if idEv is None or minutesDebut is None:
+    datePlanningStr = data.get('date_iso')
+    if idEv is None or minutesDebut is None or not datePlanningStr:
         return jsonify({"ok": False, "message": "Données manquantes."}), 400
     ev = db.session.get(Evenement, int(idEv))
     lienFestival = db.session.get(Se_derouler, (int(idEv), festivalActif.id_festival)) if ev else None
     if not ev or not lienFestival or not ev.date_debut_evenement:
         return jsonify({"ok": False, "message": "Événement introuvable pour ce festival."}), 404
-    minutesDebut = int(minutesDebut)
+    try:
+        minutesDebut = int(minutesDebut)
+        jourFixe = date.fromisoformat(datePlanningStr)
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "message": "Date ou heure invalide."}), 400
     dureeMin = dureeEnMinutes(ev.duree)
-    if minutesDebut < 0 or (minutesDebut + dureeMin) > 24 * 60:
-        return jsonify({"ok": False, "message": "L'événement dépasse les limites de la journée (00:00 - 24:00)."}), 400
-    jourFixe = ev.date_debut_evenement.date()
+    if minutesDebut < 0 or (minutesDebut + dureeMin) > 20 * 60:
+        return jsonify({"ok": False, "message": "L'événement doit se dérouler entre 08:00 et 04:00 le lendemain, et finir au plus tard à 04:00."}), 400
     if festivalActif.date_debut_festival and jourFixe < festivalActif.date_debut_festival:
         return jsonify({"ok": False, "message": "Date antérieure au début du festival."}), 400
     if festivalActif.date_fin_festival and jourFixe > festivalActif.date_fin_festival:
         return jsonify({"ok": False, "message": "Date postérieure à la fin du festival."}), 400
-    nouveauDebut = datetime.combine(jourFixe, time(minutesDebut // 60, minutesDebut % 60))
+    nouveauDebut = datetime.combine(jourFixe, time(8, 0)) + timedelta(minutes=minutesDebut)
     nouvelleFin = nouveauDebut + timedelta(minutes=dureeMin)
     debutBloc, finBloc = plageTotaleEvenement(ev, nouveauDebut)
     groupesEv = {sp.id_groupe for sp in ev.se_produire}
