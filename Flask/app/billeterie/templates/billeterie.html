@@ -17,7 +17,7 @@
                 <div style="height:350px; border-radius: 10px 10px 0px 0px;">
                     <img src="{{ festival.lienPhoto }}" alt="Photo du festival" style="width: 100%; height: 100%; object-fit: cover;border-radius: 10px 10px 0px 0px;">
                 </div>
-                <div style="padding-top: 20px; padding-left: 10px; padding-right: 10px; height: 230px;padding-bottom: 10px; position: relative; background-color: white;">
+                <div style="padding-top: 20px; padding-left: 10px; padding-right: 10px; height: 248px; position: relative; background-color: white; border-radius: 0px 0px 10px 10px;">
                     <h2>{{ festival.nom_festival }}</h2>
                     <p>Du {{ festival.date_debut_festival.strftime('%d/%m/%Y') }} au {{ festival.date_fin_festival.strftime('%d/%m/%Y') }}</p>
                     <a class="btn btn-info" href="{{ url_for('billeterie.achat', festival_id=festival.id_festival) }}" style="position: absolute; bottom: 20px; left: 10px;">Réserver votre place !</a>
