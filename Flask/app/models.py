@@ -1,6 +1,6 @@
 from flask_login import UserMixin
 from .app import db, login_manager
-from sqlalchemy import VARCHAR, Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time
+from sqlalchemy import VARCHAR, Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time, Float, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey
 from sqlalchemy.orm import registry
@@ -359,3 +359,41 @@ class Organiser(Base):
 
     def __str__(self):
         return f"Organiser: {self.id_festival} - {self.email_user}"
+
+class Preference_Style(Base):
+    __tablename__ = 'Preference_Style'
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    id_style_musical = Column(Integer, ForeignKey('Style_musical.id_style_musical'), primary_key=True)
+    coefficient = Column(Float, default=1.0)
+
+    utilisateur = relationship("Utilisateur")
+    style_musical = relationship("Style_musical")
+
+    def __init__(self, email_user, id_style_musical, coefficient=1.0):
+        self.email_user = email_user
+        self.id_style_musical = id_style_musical
+        self.coefficient = coefficient
+
+class Preference_Groupe(Base):
+    __tablename__ = 'Preference_Groupe'
+    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    note = Column(Integer)
+
+    groupe = relationship("Groupe")
+    utilisateur = relationship("Utilisateur")
+
+    def __init__(self, id_groupe, email_user, note):
+        self.id_groupe = id_groupe
+        self.email_user = email_user
+        self.note = note
+
+class Cache_Recommandation(Base):
+    __tablename__ = 'Cache_Recommandation'
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    est_valide = Column(Boolean, default=False)
+    groupes_ids = Column(JSON)
+    evenements_ids = Column(JSON)
+    festivals_ids = Column(JSON)
+
+    utilisateur = relationship("Utilisateur")
