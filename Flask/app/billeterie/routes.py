@@ -1,5 +1,6 @@
 from flask import current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import func
 from ..app import db
 from ..models import Billet, Enregistrer_favoris, Festival, Groupe, Participer
 from . import billeterie_bp
@@ -46,5 +47,31 @@ def achatEnCours(festival_id):
 @billeterie_bp.route('/billeterie/mesbillets')
 @login_required
 def mesBillets():
-    billets = db.session.execute(db.select(Billet).filter_by(email_user=current_user.email_user)).scalars().all()
+    billets = db.session.execute(
+        db.select(Festival, func.count(Billet.id_billet).label('nb_billets'))
+        .join(Billet, Billet.id_festival == Festival.id_festival)
+        .where(Billet.email_user == current_user.email_user)
+        .group_by(Festival.id_festival)
+        .order_by(Festival.date_debut_festival)
+    ).all()
     return render_template('mesBillets.html', title='Mes Billets', billets=billets)
+
+@billeterie_bp.route('/billeterie/mesbillets/<int:festival_id>/supprimer', methods=['POST'])
+@login_required
+def supprimerBillet(festival_id):
+    billets = db.session.execute(
+        db.select(Billet)
+        .filter_by(id_festival=festival_id, email_user=current_user.email_user)
+    ).scalars().all()
+
+    festival = db.session.execute(db.select(Festival).filter_by(id_festival=festival_id)).scalar_one_or_none()
+
+    festival.nb_billet_max += request.form.get('nbBilletsASupr', type=int)
+    count = 0
+    for billet in billets:
+        db.session.delete(billet)
+        count += 1
+        if count >= request.form.get('nbBilletsASupr', type=int):
+            break
+    db.session.commit()
+    return redirect(url_for('billeterie.mesBillets'))
