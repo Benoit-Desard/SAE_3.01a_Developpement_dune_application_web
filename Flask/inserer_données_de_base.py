@@ -211,13 +211,15 @@ def ajout_festival():
      with app.app_context():
           db.session.execute(delete(Festival))
           db.session.commit()
-          festival1 = Festival(1, 'Festival de linformatique', date(2026, 11, 17), date(2026, 11, 20), 750, 35.50)
-          festival2 = Festival(2, 'Festival de la musique', date(2026, 12, 1), date(2026, 12, 3), 1000, 40.00)
-          festival3 = Festival(3, 'Festival de la gastronomie', date(2026, 12, 10), date(2026, 12, 12), 500, 30.00)
+          festival1 = Festival(1, 'Festival de linformatique', date(2026, 11, 17), date(2026, 11, 20), 750, 35.50, 'https://img.freepik.com/premium-photo/melody-mirage-vibrant-outdoor-festival-scene_902820-41479.jpg?w=2000')
+          festival2 = Festival(2, 'Festival de la musique', date(2026, 12, 1), date(2026, 12, 3), 1000, 40.00, 'https://img.freepik.com/premium-photo/festival-scene-sunset-with-stage-lit-up-crowd-enjoying-music_35691-76741.jpg?w=2000')
+          festival3 = Festival(3, 'Festival de la gastronomie', date(2026, 12, 10), date(2026, 12, 12), 500, 30.00, 'https://images.stockcake.com/public/6/b/3/6b3141d8-ad81-4552-bf58-3dee98dbd2b0_large/vibrant-music-festival-stockcake.jpg')
+          festival4 = Festival(4, 'Festival de la culture', date(2026, 11, 19), date(2026, 11, 20), 300, 25.00, 'https://img.freepik.com/premium-photo/festival-scene-sunset-with-stage-lit-up-crowd-enjoying-music_35691-76741.jpg?w=2000')
           try:
                db.session.add(festival1)
                db.session.add(festival2)
                db.session.add(festival3)
+               db.session.add(festival4)
                db.session.commit()
           except Exception as e:
                db.session.rollback()

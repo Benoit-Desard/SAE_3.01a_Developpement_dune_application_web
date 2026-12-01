@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Attribution des Événements{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div id="app-data"
+     data-liens='{{ liens_existants | tojson }}'
+     data-events='{{ events_data | tojson }}'
+     style="display: none;"></div>
+
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom border-dark">
+        <h1 class="fw-bold text-dark fs-3 mb-1">Attribution des Événements</h1>
+        <p class="text-secondary fw-medium small mb-0">
+            Festival actif : <strong>{{ festival_actif.nom_festival }}</strong> — Sélectionnez un groupe à gauche pour gérer sa programmation à droite
+        </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else 'success') }} alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi {{ 'bi-exclamation-triangle-fill' if category == 'danger' else 'bi-check-circle-fill' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm border-0 rounded-3 h-100">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">1. Choisir un Groupe</h2>
+
+                <div class="mb-3">
+                    <input type="text" id="search-groupe" class="form-control" placeholder="Rechercher un groupe..." autocomplete="off">
+                </div>
+
+                <div id="liste-groupes" class="list-group overflow-auto" style="max-height: 500px;">
+                    {% for groupe in groupes %}
+                        <button type="button"
+                                class="list-group-item list-group-item-action groupe-btn d-flex justify-content-between align-items-center {% if groupe.id_groupe == groupe_selectionne_id %}active bg-dark border-dark text-white{% endif %}"
+                                data-id="{{ groupe.id_groupe }}"
+                                data-nom="{{ groupe.nom_groupe }}">
+                            <div>
+                                <div class="fw-semibold">{{ groupe.nom_groupe }}</div>
+                                <small class="nb-events-groupe {% if groupe.id_groupe == groupe_selectionne_id %}text-light{% else %}text-muted{% endif %}">
+                                    {{ groupe.se_produire | length }} événement(s)
+                                </small>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun groupe inscrit à ce festival.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm border-0 rounded-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="fs-5 fw-semibold text-dark mb-0">2. Gérer les Événements</h2>
+                    <span id="badge-groupe-actif" class="badge bg-secondary fs-6">
+                        {% for g in groupes if g.id_groupe == groupe_selectionne_id %}
+                            {{ g.nom_groupe }}
+                        {% endfor %}
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <input type="text" id="search-evenement" class="form-control" placeholder="Rechercher un événement ou un lieu..." autocomplete="off">
+                </div>
+
+                <div id="liste-evenements" class="overflow-auto" style="max-height: 500px;">
+                    {% for ev in evenements %}
+                        <div class="evenement-item row align-items-center p-2 mb-2 mx-0 border rounded-2"
+                             data-id="{{ ev.id_evenement }}"
+                             data-recherche="{{ (ev.nom_evenement ~ ' ' ~ (ev.lieu.nom_lieu if ev.lieu else '')) | lower }}">
+
+                            <div class="col-md-6">
+                                <span class="fw-semibold d-block">{{ ev.nom_evenement }}</span>
+                                <small class="text-muted d-block">
+                                    <i class="bi bi-clock me-1"></i>
+                                    {% if ev.date_debut_evenement %}
+                                        {{ ev.date_debut_evenement.strftime('%d/%m/%Y à %H:%M') }}
+                                        {% if ev.duree %}(durée : {{ ev.duree.strftime('%Hh%M') }}){% endif %}
+                                    {% else %}
+                                        Horaire non défini
+                                    {% endif %}
+                                </small>
+                                <small class="text-muted d-block">
+                                    <i class="bi bi-geo-alt me-1"></i>{{ ev.lieu.nom_lieu if ev.lieu else 'Lieu non défini' }}
+                                </small>
+                                <div class="statut-texte small text-muted mt-1"></div>
+                            </div>
+
+                            <div class="col-md-6 text-end action-zone mt-2 mt-md-0">
+                                <form action="{{ url_for('organisateur.attribuerEvenementGroupe') }}" method="POST" class="form-ajouter m-0">
+                                    <input type="hidden" name="id_groupe" class="input-groupe-id" value="{{ groupe_selectionne_id }}">
+                                    <input type="hidden" name="id_evenement" value="{{ ev.id_evenement }}">
+
+                                    <div class="row g-1 mb-2 text-start">
+                                        <div class="col-6">
+                                            <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Montage (HH:MM)</label>
+                                            <input type="time" name="temps_montage" class="form-control form-control-sm input-montage" value="00:30">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label mb-0 text-muted" style="font-size: 0.72rem;">Démontage (HH:MM)</label>
+                                            <input type="time" name="temps_demontage" class="form-control form-control-sm input-demontage" value="00:30">
+                                        </div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-sm btn-dark w-100 btn-action-ajout" {% if not groupes %}disabled{% endif %}>
+                                        <i class="bi bi-plus-circle me-1"></i> Attribuer l'événement
+                                    </button>
+                                </form>
+
+                                <form action="{{ url_for('organisateur.retirerEvenementGroupe') }}" method="POST" class="form-retirer m-0 d-none">
+                                    <input type="hidden" name="id_groupe" class="input-groupe-id" value="{{ groupe_selectionne_id }}">
+                                    <input type="hidden" name="id_evenement" value="{{ ev.id_evenement }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                        <i class="bi bi-trash me-1"></i> Retirer l'attribution
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun événement enregistré pour ce festival.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const dataContainer = document.getElementById("app-data");
+    const liensExistants = new Set(dataContainer ? JSON.parse(dataContainer.dataset.liens) : []);
+    const eventsList = dataContainer ? JSON.parse(dataContainer.dataset.events) : [];
+    const eventsMap = new Map(eventsList.map(e => [String(e.id), e]));
+
+    let groupeActifId = "{{ groupe_selectionne_id or '' }}";
+
+    const btnsGroupes = document.querySelectorAll(".groupe-btn");
+    const itemsEvenements = document.querySelectorAll(".evenement-item");
+    const badgeGroupeActif = document.getElementById("badge-groupe-actif");
+    const searchGroupe = document.getElementById("search-groupe");
+    const searchEvenement = document.getElementById("search-evenement");
+
+    function parseMinutes(val) {
+        if (!val) return 0;
+        const [h, m] = val.split(":").map(Number);
+        return (h || 0) * 60 + (m || 0);
+    }
+
+    function verifierChevauchement(evCible, itemElement) {
+        if (!evCible || !evCible.debut_base) return null;
+
+        const montageMin = parseMinutes(itemElement.querySelector(".input-montage")?.value);
+        const demontageMin = parseMinutes(itemElement.querySelector(".input-demontage")?.value);
+
+        const baseDebut = new Date(evCible.debut_base).getTime();
+        const debutCible = Math.min(new Date(evCible.debut).getTime(), baseDebut - montageMin * 60000);
+        const finCible = Math.max(
+            new Date(evCible.fin).getTime(),
+            baseDebut + (evCible.duree_min + demontageMin) * 60000
+        );
+
+        for (const [idStr, autreEv] of eventsMap.entries()) {
+            if (idStr === String(evCible.id)) continue;
+            if (!liensExistants.has(`${groupeActifId}_${idStr}`)) continue;
+            if (!autreEv.debut || !autreEv.fin) continue;
+
+            const debutAutre = new Date(autreEv.debut).getTime();
+            const finAutre = new Date(autreEv.fin).getTime();
+
+            if (debutCible < finAutre && finCible > debutAutre) {
+                return autreEv.nom;
+            }
+        }
+        return null;
+    }
+
+    function actualiserBoutonsEvenements() {
+        if (!groupeActifId) return;
+
+        itemsEvenements.forEach(item => {
+            const idEv = item.dataset.id.trim();
+            const cle = `${groupeActifId}_${idEv}`;
+            const estAttribue = liensExistants.has(cle);
+            const evData = eventsMap.get(idEv);
+
+            const formAjouter = item.querySelector(".form-ajouter");
+            const formRetirer = item.querySelector(".form-retirer");
+            const statutTexte = item.querySelector(".statut-texte");
+            const btnAjout = item.querySelector(".btn-action-ajout");
+
+            item.querySelectorAll(".input-groupe-id").forEach(input => {
+                input.value = groupeActifId;
+            });
+
+            if (estAttribue) {
+                formAjouter.classList.add("d-none");
+                formRetirer.classList.remove("d-none");
+                statutTexte.textContent = "✓ Groupe programmé sur cet événement";
+                statutTexte.className = "statut-texte small text-success fw-bold mt-1";
+                item.classList.add("bg-light", "border-success");
+                item.classList.remove("border-danger");
+            } else {
+                formRetirer.classList.add("d-none");
+                formAjouter.classList.remove("d-none");
+                item.classList.remove("bg-light", "border-success");
+
+                const conflitAvec = verifierChevauchement(evData, item);
+                if (conflitAvec) {
+                    statutTexte.textContent = `⚠️ Chevauchement avec « ${conflitAvec} »`;
+                    statutTexte.className = "statut-texte small text-danger fw-semibold mt-1";
+                    btnAjout.classList.add("disabled", "btn-secondary");
+                    btnAjout.classList.remove("btn-dark");
+                    btnAjout.style.pointerEvents = "none";
+                    item.classList.add("border-danger");
+                } else {
+                    statutTexte.textContent = "Créneau disponible";
+                    statutTexte.className = "statut-texte small text-muted mt-1";
+                    btnAjout.classList.remove("disabled", "btn-secondary");
+                    btnAjout.classList.add("btn-dark");
+                    btnAjout.style.pointerEvents = "";
+                    item.classList.remove("border-danger");
+                }
+            }
+        });
+    }
+
+    document.querySelectorAll(".input-montage, .input-demontage").forEach(input => {
+        input.addEventListener("change", actualiserBoutonsEvenements);
+    });
+
+    btnsGroupes.forEach(btn => {
+        btn.addEventListener("click", function() {
+            btnsGroupes.forEach(b => {
+                b.classList.remove("active", "bg-dark", "border-dark", "text-white");
+                const sub = b.querySelector("small");
+                if (sub) {
+                    sub.classList.remove("text-light");
+                    sub.classList.add("text-muted");
+                }
+            });
+
+            this.classList.add("active", "bg-dark", "border-dark", "text-white");
+            const subActif = this.querySelector("small");
+            if (subActif) {
+                subActif.classList.remove("text-muted");
+                subActif.classList.add("text-light");
+            }
+
+            groupeActifId = this.dataset.id;
+            if (badgeGroupeActif) {
+                badgeGroupeActif.textContent = this.dataset.nom;
+            }
+
+            actualiserBoutonsEvenements();
+        });
+    });
+
+    if (searchGroupe) {
+        searchGroupe.addEventListener("input", function() {
+            const filtre = this.value.toLowerCase().trim();
+            btnsGroupes.forEach(btn => {
+                const nom = btn.dataset.nom.toLowerCase();
+                btn.style.display = nom.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    if (searchEvenement) {
+        searchEvenement.addEventListener("input", function() {
+            const filtre = this.value.toLowerCase().trim();
+            itemsEvenements.forEach(item => {
+                const texte = item.dataset.recherche;
+                item.style.display = texte.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    actualiserBoutonsEvenements();
+});
+</script>
+{% endblock %}

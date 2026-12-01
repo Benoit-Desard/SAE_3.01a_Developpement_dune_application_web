@@ -32,7 +32,8 @@ body {
   align-items: center;
 }
 
-.containerStylee .btnStylee a {
+.containerStylee .btnStylee a,
+.containerStylee .btnStylee button {
   position: absolute;
   top: 0;
   left: 0;
@@ -41,6 +42,7 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 8px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: 0 15px 15px rgba(0, 0, 0, 0.3);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -58,11 +60,20 @@ body {
   -webkit-backdrop-filter: blur(15px);
 }
 
-.containerStylee .btnStylee:hover a {
+.containerStylee .btnStylee button {
+  border-left: none;
+  border-right: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.containerStylee .btnStylee:hover a,
+.containerStylee .btnStylee:hover button {
   letter-spacing: 3px;
 }
 
-.containerStylee .btnStylee a::before {
+.containerStylee .btnStylee a::before,
+.containerStylee .btnStylee button::before {
   content: "";
   position: absolute;
   top: 0;
@@ -75,7 +86,8 @@ body {
   filter: blur(0px);
 }
 
-.containerStylee .btnStylee:hover a::before {
+.containerStylee .btnStylee:hover a::before,
+.containerStylee .btnStylee:hover button::before {
   transform: skewX(45deg) translate(200px);
 }
 
@@ -131,6 +143,10 @@ body {
 
 .btn-deconnexion {
   --couleur-rgb: 255, 75, 75;
+}
+
+.btn-vert{
+  --couleur-rgb: 14, 240, 2;
 }
 
 .containerStylee .btnStylee::before,

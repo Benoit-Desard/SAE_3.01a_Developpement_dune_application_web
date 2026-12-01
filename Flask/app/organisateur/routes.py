@@ -1,4 +1,5 @@
 from datetime import datetime, time, date, timedelta
+from decimal import Decimal, InvalidOperation
 from flask import render_template, redirect, url_for, flash, request, session, jsonify
 from flask_login import current_user, logout_user
 from . import organisateur_bp
@@ -280,70 +281,34 @@ def supprimerHebergement(id_hebergement):
         flash("Hébergement introuvable.", "warning")
     return redirect(url_for('organisateur.hebergements'))
 
-@organisateur_bp.route('/organisateur/billets/')
+@organisateur_bp.route('/organisateur/billets/', methods=['GET', 'POST'])
 def billets():
     viderPopUpMsg()
-    _, festivalActif, reponseBlocage = recupFestActif() 
-    if reponseBlocage:
-        return reponseBlocage
-    listeBillets = db.session.execute(db.select(Billet).filter(Billet.id_festival == festivalActif.id_festival)).scalars().all()
-    return render_template("billets.html", title="Administration des billets", festival_actif=festivalActif, billets=listeBillets)
-
-@organisateur_bp.route('/organisateur/billets/ajouter/', methods=['GET', 'POST'])
-def ajouterBillet():
-    viderPopUpMsg()
     _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
-    typePre = request.args.get('type', '').strip()
-    datesBillet = db.session.execute(db.select(Date_billet)).scalars().all()
+
     if request.method == 'POST':
-        typeBillet = request.form.get('type_billet', '').strip()
-        prix = request.form.get('prix', '').strip()
-        idDate = request.form.get('id_date_validite', type=int)
-        if not typeBillet or not prix:
-            flash("Le type de billet et le prix sont obligatoires.", "danger")
-            return render_template( "orgaAjoutBillet.html", festival_actif=festivalActif, type_saisi=typeBillet, prix_saisi=prix, dates_billet=datesBillet)
+        prixSaisi = request.form.get('prixBillet', '').strip().replace(',', '.')
         try:
-            nouveau = Billet( id_billet=None, type_billet=typeBillet, prix=prix, id_date_validite=idDate if idDate else None, id_festival=festivalActif.id_festival, email_user=None)
-            db.session.add(nouveau)
+            nouveauPrix = Decimal(prixSaisi)
+            if not nouveauPrix.is_finite() or nouveauPrix < 0:
+                raise InvalidOperation
+            festivalActif.prixBillet = nouveauPrix
             db.session.commit()
-            flash("Le billet a bien été ajouté.", "success")
-            return redirect(url_for('organisateur.billets'))
+            flash("Le prix du billet a bien été modifié.", "success")
+        except (InvalidOperation, ValueError):
+            db.session.rollback()
+            flash("Veuillez saisir un prix valide et positif.", "danger")
         except Exception:
             db.session.rollback()
-            flash("Erreur lors de l'ajout du billet.", "danger")
-    return render_template("orgaAjoutBillet.html", festival_actif=festivalActif, type_saisi=typePre, dates_billet=datesBillet)
-
-@organisateur_bp.route('/organisateur/billets/modifier/<int:id_billet>/', methods=['GET', 'POST'])
-def modifierBillet(id_billet):
-    viderPopUpMsg()
-    _, festivalActif, reponseBlocage = recupFestActif()
-    if reponseBlocage:
-        return reponseBlocage
-    billet = db.session.get(Billet, id_billet)
-    if not billet or billet.id_festival != festivalActif.id_festival:
-        flash("Billet introuvable pour ce festival.", "warning")
+            flash("Erreur lors de la modification du prix du billet.", "danger")
         return redirect(url_for('organisateur.billets'))
-    datesBillet = db.session.execute(db.select(Date_billet)).scalars().all()
-    if request.method == 'POST':
-        typeBillet = request.form.get('type_billet', '').strip()
-        prix = request.form.get('prix', '').strip()
-        idDate = request.form.get('id_date_validite', type=int)
-        if not typeBillet or not prix:
-            flash("Le type de billet et le prix sont obligatoires.", "danger")
-            return render_template("orgaModifBillet.html", festival_actif=festivalActif, billet=billet, dates_billet=datesBillet)
-        try:
-            billet.type_billet = typeBillet
-            billet.prix = prix
-            billet.id_date_validite = idDate if idDate else None
-            db.session.commit()
-            flash("Le billet a bien été modifié.", "success")
-            return redirect(url_for('organisateur.billets'))
-        except Exception:
-            db.session.rollback()
-            flash("Erreur lors de la modification du billet.", "danger")
-    return render_template("orgaModifBillet.html", festival_actif=festivalActif, billet=billet, dates_billet=datesBillet)
+
+    listeBillets = db.session.execute(
+        db.select(Billet).filter(Billet.id_festival == festivalActif.id_festival)
+    ).scalars().all()
+    return render_template("billets.html", title="Administration des billets", festival_actif=festivalActif, billets=listeBillets)
 
 @organisateur_bp.route('/organisateur/billets/supprimer/<int:id_billet>/', methods=['POST'])
 def supprimerBillet(id_billet):
@@ -699,3 +664,201 @@ def supprimerCompte():
             db.session.rollback()
             flash("Impossible de supprimer le compte.", "danger")
     return redirect(url_for('organisateur.compte'))
+
+@organisateur_bp.route('/organisateur/hebergements/attribution/')
+def attribuerHebergementPage():
+    viderPopUpMsg()
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+    reqGroupes = (db.select(Groupe).join(Participer, Participer.id_groupe == Groupe.id_groupe).filter(Participer.id_festival == festivalActif.id_festival))
+    groupes = db.session.execute(reqGroupes).scalars().all()
+    hebergements = db.session.execute(db.select(Hebergement)).scalars().all()
+
+    liens = db.session.execute(db.select(habiter)).scalars().all()
+    liensExistants = [f"{l.id_groupe}_{l.id_hebergement}" for l in liens]
+
+    groupeSelId = request.args.get('id_groupe', type=int)
+    if not groupeSelId and groupes:
+        groupeSelId = groupes[0].id_groupe
+
+    return render_template("orgaAttribHebergement.html",title="Attribution des hébergements",festival_actif=festivalActif,groupes=groupes,hebergements=hebergements,liens_existants=liensExistants,groupe_selectionne_id=groupeSelId)
+
+@organisateur_bp.route('/organisateur/hebergements/attribuer/', methods=['POST'])
+def attribuerHebergementGroupe():
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    idGroupe = request.form.get('id_groupe', type=int)
+    idHebergement = request.form.get('id_hebergement', type=int)
+
+    lienPart = db.session.get(Participer, (festivalActif.id_festival, idGroupe)) if idGroupe else None
+    hebergement = db.session.get(Hebergement, idHebergement) if idHebergement else None
+    groupe = db.session.get(Groupe, idGroupe) if idGroupe else None
+
+    if not lienPart or not hebergement or not groupe:
+        flash("Groupe ou hébergement invalide pour ce festival.", "warning")
+        return redirect(url_for('organisateur.attribuerHebergementPage'))
+
+    existant = db.session.get(habiter, (idGroupe, idHebergement))
+    if not existant:
+        # Calcul du nombre de personnes déjà hébergées dans cet hébergement
+        nb_personnes_deja = sum(len(h.groupe.appartenances) for h in hebergement.habiter if h.groupe)
+        # Nombre de membres dans le nouveau groupe (on met un minimum de 1 si le groupe n'a pas encore de membres saisis)
+        nb_personnes_nouveau = max(len(groupe.appartenances), 1)
+
+        # Vérification de la capacité maximale
+        if hebergement.capacite_max is not None and (nb_personnes_deja + nb_personnes_nouveau > hebergement.capacite_max):
+            flash(f"Capacité insuffisante ! L'hébergement « {hebergement.nom_hebergement} » a une capacité max de {hebergement.capacite_max} (déjà {nb_personnes_deja} personnes logées, et le groupe compte {nb_personnes_nouveau} membres).", "danger")
+            return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+
+        try:
+            db.session.add(habiter(id_groupe=idGroupe, id_hebergement=idHebergement))
+            db.session.commit()
+            flash("Hébergement attribué au groupe avec succès.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Erreur lors de l'attribution de l'hébergement.", "danger")
+            
+    return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+
+
+@organisateur_bp.route('/organisateur/hebergements/retirer/', methods=['POST'])
+def retirerHebergementGroupe():
+    _, _, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    idGroupe = request.form.get('id_groupe', type=int)
+    idHebergement = request.form.get('id_hebergement', type=int)
+
+    lien = db.session.get(habiter, (idGroupe, idHebergement)) if (idGroupe and idHebergement) else None
+    if lien:
+        try:
+            db.session.delete(lien)
+            db.session.commit()
+            flash("Hébergement retiré du groupe.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Impossible de retirer cet hébergement.", "danger")
+    return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+
+@organisateur_bp.route('/organisateur/evenements/attribution/')
+def attribuerEvenementPage():
+    viderPopUpMsg()
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    reqGroupes = ( db.select(Groupe) .join(Participer, Participer.id_groupe == Groupe.id_groupe) .filter(Participer.id_festival == festivalActif.id_festival))
+    groupes = db.session.execute(reqGroupes).scalars().all()
+
+    reqEvenements = ( db.select(Evenement) .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement) .filter(Se_derouler.id_festival == festivalActif.id_festival) .order_by(Evenement.date_debut_evenement.asc()))
+    evenements = db.session.execute(reqEvenements).scalars().all()
+
+    idsEvents = [e.id_evenement for e in evenements]
+    liens = []
+    if idsEvents:
+        liens = db.session.execute(db.select(Se_produire).filter(Se_produire.id_evenement.in_(idsEvents))).scalars().all()
+
+    liensExistants = [f"{l.id_groupe}_{l.id_evenement}" for l in liens]
+
+    eventsData = []
+    for ev in evenements:
+        if ev.date_debut_evenement:
+            debut, fin = plageTotaleEvenement(ev)
+            eventsData.append({ "id": ev.id_evenement, "nom": ev.nom_evenement, "debut": debut.isoformat(), "fin": fin.isoformat(), "debut_base": ev.date_debut_evenement.isoformat(), "duree_min": dureeEnMinutes(ev.duree)})
+        else:
+            eventsData.append({ "id": ev.id_evenement, "nom": ev.nom_evenement, "debut": None, "fin": None, "debut_base": None, "duree_min": dureeEnMinutes(ev.duree)})
+
+    groupeSelId = request.args.get('id_groupe', type=int)
+    if not groupeSelId and groupes:
+        groupeSelId = groupes[0].id_groupe
+
+    return render_template( "orgaAttribEvenement.html", title="Attribution des événements", festival_actif=festivalActif, groupes=groupes, evenements=evenements, liens_existants=liensExistants, events_data=eventsData, groupe_selectionne_id=groupeSelId)
+
+
+@organisateur_bp.route('/organisateur/evenements/attribuer/', methods=['POST'])
+def attribuerEvenementGroupe():
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    idGroupe = request.form.get('id_groupe', type=int)
+    idEvenement = request.form.get('id_evenement', type=int)
+    tempsMontage = parserTemps(request.form.get('temps_montage')) or time(0, 0)
+    tempsDemontage = parserTemps(request.form.get('temps_demontage')) or time(0, 0)
+
+    lienPart = db.session.get(Participer, (festivalActif.id_festival, idGroupe)) if idGroupe else None
+    lienFest = db.session.get(Se_derouler, (idEvenement, festivalActif.id_festival)) if idEvenement else None
+    evenement = db.session.get(Evenement, idEvenement) if idEvenement else None
+    groupe = db.session.get(Groupe, idGroupe) if idGroupe else None
+
+    if not lienPart or not lienFest or not evenement or not groupe:
+        flash("Groupe ou événement invalide pour ce festival.", "warning")
+        return redirect(url_for('organisateur.attribuerEvenementPage'))
+
+    existant = db.session.get(Se_produire, (idGroupe, idEvenement))
+    if existant:
+        flash("Ce groupe est déjà attribué à cet événement.", "warning")
+        return redirect(url_for('organisateur.attribuerEvenementPage', id_groupe=idGroupe))
+
+    # Verification si les events se chevauchent pour le même groupe
+    if evenement.date_debut_evenement:
+        debutCible, finCible = plageTotaleEvenement(evenement)
+        debutAvecMontage = evenement.date_debut_evenement - timedelta(minutes=dureeEnMinutes(tempsMontage))
+        finAvecDemontage = evenement.date_debut_evenement + timedelta(
+            minutes=dureeEnMinutes(evenement.duree) + dureeEnMinutes(tempsDemontage)
+        )
+        debutCible = min(debutCible, debutAvecMontage)
+        finCible = max(finCible, finAvecDemontage)
+
+        autresParticipations = db.session.execute(
+            db.select(Se_produire).filter(Se_produire.id_groupe == idGroupe)
+        ).scalars().all()
+
+        for sp in autresParticipations:
+            autreEv = sp.evenement
+            if not autreEv or not autreEv.date_debut_evenement:
+                continue
+            debutAutre, finAutre = plageTotaleEvenement(autreEv)
+            if (debutCible < finAutre) and (finCible > debutAutre):
+                flash(
+                    f"Chevauchement interdit ! Le groupe « {groupe.nom_groupe} » joue déjà dans "
+                    f"« {autreEv.nom_evenement} » ({autreEv.date_debut_evenement.strftime('%d/%m %H:%M')}) sur ce créneau.",
+                    "danger"
+                )
+                return redirect(url_for('organisateur.attribuerEvenementPage', id_groupe=idGroupe))
+    try:
+        nouvelleAttr = Se_produire( id_groupe=idGroupe, id_evenement=idEvenement, temps_montage=tempsMontage, temps_demontage=tempsDemontage)
+        db.session.add(nouvelleAttr)
+        db.session.commit()
+        flash(f"Événement « {evenement.nom_evenement} » attribué à « {groupe.nom_groupe} ».", "success")
+    except Exception:
+        db.session.rollback()
+        flash("Erreur lors de l'attribution de l'événement.", "danger")
+
+    return redirect(url_for('organisateur.attribuerEvenementPage', id_groupe=idGroupe))
+
+
+@organisateur_bp.route('/organisateur/evenements/retirer/', methods=['POST'])
+def retirerEvenementGroupe():
+    _, festivalActif, reponseBlocage = recupFestActif()
+    if reponseBlocage:
+        return reponseBlocage
+
+    idGroupe = request.form.get('id_groupe', type=int)
+    idEvenement = request.form.get('id_evenement', type=int)
+
+    lien = db.session.get(Se_produire, (idGroupe, idEvenement)) if (idGroupe and idEvenement) else None
+    if lien:
+        try:
+            db.session.delete(lien)
+            db.session.commit()
+            flash("L'événement a été retiré du groupe.", "success")
+        except Exception:
+            db.session.rollback()
+            flash("Impossible de retirer cet événement.", "danger")
+
+    return redirect(url_for('organisateur.attribuerEvenementPage', id_groupe=idGroupe))
