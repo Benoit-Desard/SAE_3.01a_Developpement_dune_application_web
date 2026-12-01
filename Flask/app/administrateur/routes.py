@@ -1,8 +1,17 @@
-from flask import current_app, render_template, redirect, url_for, flash, request, session
+from hashlib import sha256
+from flask import abort, current_app, render_template, redirect, url_for, flash, request, session
+from flask_login import current_user, login_required
 from sqlalchemy import delete
 from . import administrateur_bp
 from app.models import *
 from datetime import datetime
+
+
+@administrateur_bp.before_request
+@login_required
+def verifier_acces_administrateur():
+    if current_user.id_role != 1:
+        abort(403)
 
 
 @administrateur_bp.route('/administrateur/')
@@ -425,7 +434,8 @@ def ajouter_utilisateur():
         return render_template("adminAjoutUser.html", email_saisi=email_user)
 
     try:
-        nouvel_utilisateur = Utilisateur(email_user=email_user, mdp_user=mdp_user, id_role=4)
+        password_hash = sha256(mdp_user.encode()).hexdigest()
+        nouvel_utilisateur = Utilisateur(email_user=email_user, mdp_user=password_hash, id_role=4)
         db.session.add(nouvel_utilisateur)
         db.session.commit()
         flash("L'utilisateur a bien été ajouté.", "success")
@@ -459,7 +469,8 @@ def ajouter_organisateur():
         return render_template("adminAjoutOrga.html", email_saisi=email_user)
 
     try:
-        nouvel_organisateur = Utilisateur(email_user=email_user, mdp_user=mdp_user, id_role=2)
+        password_hash = sha256(mdp_user.encode()).hexdigest()
+        nouvel_organisateur = Utilisateur(email_user=email_user, mdp_user=password_hash, id_role=2)
         db.session.add(nouvel_organisateur)
         db.session.commit()
         flash("L'organisateur a bien été ajouté.", "success")
@@ -568,7 +579,7 @@ def modifier_utilisateur(email):
             utilisateur.email_user = nouvel_email
 
         if nouveau_mdp:
-            utilisateur.mdp_user = nouveau_mdp
+            utilisateur.mdp_user = sha256(nouveau_mdp.encode()).hexdigest()
 
         try:
             db.session.commit()
@@ -685,7 +696,7 @@ def modifier_organisateur(email):
             organisateur.email_user = nouvel_email
 
         if nouveau_mdp:
-            organisateur.mdp_user = nouveau_mdp
+            organisateur.mdp_user = sha256(nouveau_mdp.encode()).hexdigest()
 
         try:
             db.session.commit()
