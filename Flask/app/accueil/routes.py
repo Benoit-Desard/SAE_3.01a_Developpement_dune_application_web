@@ -2,6 +2,7 @@ from flask import current_app, flash, redirect, render_template, request, url_fo
 from flask_login import current_user, login_required
 from ..app import db
 from ..models import Enregistrer_favoris, Groupe
+from ..recommandation import invalider_cache_recommandations
 from . import accueil_bp
 
 @accueil_bp.route('/')
@@ -42,5 +43,6 @@ def selection_favori(id_groupe):
     else:
         db.session.delete(favoris)
 
+    invalider_cache_recommandations(current_user.email_user)
     db.session.commit()
     return redirect(request.referrer or url_for('accueil.Accueilartistes'))

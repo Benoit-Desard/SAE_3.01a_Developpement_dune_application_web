@@ -42,7 +42,7 @@
                         {% endif %}
                     </div>
                     <p>{{ groupe.description_groupe }}</p>
-                    <button class="btn btn-info" style="position: absolute; bottom: 15px; right: 15px;">Détails du groupe</button>
+                    <a href="{{ url_for('fav.details_groupe', id_groupe=groupe.id_groupe) }}" class="btn btn-info" style="position: absolute; bottom: 15px; right: 15px;">Détails du groupe</a>
                 </div>
             </div>
             {% if loop.index % 2 == 0 or loop.last %}

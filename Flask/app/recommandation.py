@@ -16,7 +16,9 @@ def getCoefStyle(style_id, prefs_styles, styles_dict):
     Retourne le coefficient du style le plus précis trouvé (ex: Hard Rock à 0.5 avant Rock à 1.0).
     """
     id_actuel = style_id
-    while id_actuel is not None:
+    styles_visites = set()
+    while id_actuel is not None and id_actuel not in styles_visites:
+        styles_visites.add(id_actuel)
         if id_actuel in prefs_styles:
             return prefs_styles[id_actuel]
         style_obj = styles_dict.get(id_actuel)
@@ -24,26 +26,32 @@ def getCoefStyle(style_id, prefs_styles, styles_dict):
     return 1.0
 
 def calculer_score_groupe(groupe, prefs_styles, prefs_groupes, styles_dict):
-    if groupe.id_groupe in prefs_groupes:
-        note = prefs_groupes[groupe.id_groupe]
-        if note == 0:
-            return -1.0
-        if note == 1:
-            return 100.0
     styles_groupe = [type.id_style_musical for type in groupe.avoir_type]
-    if not styles_groupe:
-        return 1.0
+    if styles_groupe:
+        coeffs = [getCoefStyle(s_id, prefs_styles, styles_dict) for s_id in styles_groupe]
+        if 0.0 in coeffs:
+            score = -1.0
+        else:
+            score = sum(coeffs) / len(coeffs)
+    else:
+        score = 1.0
 
-    coeffs = [getCoefStyle(s_id, prefs_styles, styles_dict) for s_id in styles_groupe]
-    
-    if 0.0 in coeffs:
+    note = prefs_groupes.get(groupe.id_groupe)
+    if note == 0:
         return -1.0
-    return sum(coeffs) / len(coeffs)
+    if note == 1:
+        return 100.0
+    if note == -1:
+        score *= 0.5
+    return score
 
-def recommendations(email_user):
+def invalider_cache_recommandations(email_user):
     cache = db.session.get(Cache_Recommandation, email_user)
-    if cache and cache.est_valide:
-        return cache.groupes_ids, cache.evenements_ids, cache.festivals_ids
+    if cache:
+        cache.est_valide = False
+
+def recommandations(email_user):
+    cache = db.session.get(Cache_Recommandation, email_user)
 
     styles_dict = {s.id_style_musical: s for s in db.session.execute(db.select(Style_musical)).scalars().all()}
     prefs_styles = {
@@ -54,16 +62,29 @@ def recommendations(email_user):
         p.id_groupe: p.note
         for p in db.session.execute(db.select(Preference_Groupe).where(Preference_Groupe.email_user == email_user)).scalars().all()
     }
+    favoris_ids = set(db.session.execute(db.select(Enregistrer_favoris.id_groupe).where(Enregistrer_favoris.email_user == email_user)).scalars().all())
+    groupes_favoris = db.session.execute(
+        db.select(Groupe).where(Groupe.id_groupe.in_(favoris_ids))
+    ).scalars().all()
+    for groupe in groupes_favoris:
+        for type_groupe in groupe.avoir_type:
+            style_id = type_groupe.id_style_musical
+            styles_visites = set()
+            while style_id is not None and style_id in styles_dict and style_id not in styles_visites:
+                styles_visites.add(style_id)
+                if style_id not in prefs_styles:
+                    prefs_styles[style_id] = 2.0 if style_id == type_groupe.id_style_musical else 1.25
+                style_id = styles_dict[style_id].id_style_parent
 
-    #Recommandation des groupes
+    # Recommandation des groupes
     tous_groupes = db.session.execute(db.select(Groupe)).scalars().all()
     scores_groupes = {}
     for g in tous_groupes:
         score = calculer_score_groupe(g, prefs_styles, prefs_groupes, styles_dict)
         if score > 0:
             scores_groupes[g.id_groupe] = score
-
-    groupes_recommandes = sorted(scores_groupes.keys(), key=lambda gid: scores_groupes[gid], reverse=True)
+    # On exclut les favoris uniquement de la liste des groupes recommandés à afficher
+    groupes_recommandes = sorted( [gid for gid in scores_groupes.keys() if gid not in favoris_ids], key=lambda gid: scores_groupes[gid], reverse=True)
 
     #Recommandations des events
     festivals_billets = db.session.execute(db.select(Billet.id_festival).where(Billet.email_user == email_user)).scalars().all()
