@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Mes styles musicaux{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <header class="mb-4">
+        <h1 class="fw-bold">Mes préférences musicales</h1>
+        <p class="text-secondary mb-0">
+            Une préférence sur un style parent s'applique à ses sous-styles, sauf si vous choisissez une préférence plus précise.
+        </p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }}" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if styles %}
+        <form method="POST">
+            <div class="row g-3">
+                {% for style in styles %}
+                    <div class="col-12 col-md-6">
+                        <div class="border rounded-3 bg-white p-3 h-100">
+                            <label for="style-{{ style.id }}" class="form-label fw-semibold">
+                                {{ style.label }}
+                            </label>
+                            <select id="style-{{ style.id }}" name="style_{{ style.id }}" class="form-select">
+                                <option value="" {% if style.coefficient is none or style.coefficient not in [0.0, 2.0] %}selected{% endif %}>
+                                    Neutre
+                                </option>
+                                <option value="2" {% if style.coefficient == 2.0 %}selected{% endif %}>
+                                    J'aime ce style
+                                </option>
+                                <option value="0" {% if style.coefficient == 0.0 %}selected{% endif %}>
+                                    Je n'aime pas ce style
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-primary mt-4">Enregistrer mes préférences</button>
+        </form>
+    {% else %}
+        <div class="alert alert-info" role="status">
+            Aucun style musical n'est encore configuré.
+        </div>
+    {% endif %}
+</main>
+{% endblock %}

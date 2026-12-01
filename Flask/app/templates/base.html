@@ -41,6 +41,9 @@
                                         <div class="containerStylee">
                                             {% if current_user.id_role == 4 %}
                                                 <div class="btnStylee btn-blue">
+                                                    <a href="{{ url_for('client.preferences_styles') }}"><i class="fas fa-music"></i>Mes styles musicaux</a>
+                                                </div>
+                                                <div class="btnStylee btn-blue">
                                                     <a href="{{ url_for('client.preinscriptions') }}"><i class="fas fa-calendar-check"></i>Gérer mes pré-inscriptions</a>
                                                 </div>
                                             {% endif %}

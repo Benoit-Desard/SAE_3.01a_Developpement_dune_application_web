@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from ..app import db
 from ..models import *
-from ..recommandation import calculer_score_groupe
+from ..recommandation import calculer_score_groupe, invalider_cache_recommandations
 from . import client_bp
 
 
@@ -129,6 +129,89 @@ def annuler_preinscription(id_evenement):
         db.session.rollback()
         flash("Impossible d'annuler votre pré-inscription.", "danger")
     return redirect(url_for("client.preinscriptions"))
+
+
+@client_bp.route("/preferences/styles/", methods=["GET", "POST"])
+@client_required
+def preferences_styles():
+    styles = db.session.execute(
+        db.select(Style_musical).order_by(Style_musical.nom_style)
+    ).scalars().all()
+    styles_par_id = {style.id_style_musical: style for style in styles}
+    preferences = {
+        preference.id_style_musical: preference
+        for preference in db.session.execute(
+            db.select(Preference_Style).where(
+                Preference_Style.email_user == current_user.email_user
+            )
+        ).scalars().all()
+    }
+
+    if request.method == "POST":
+        selections = {
+            style.id_style_musical: request.form.get(
+                f"style_{style.id_style_musical}", ""
+            )
+            for style in styles
+        }
+        if (
+            any(
+                f"style_{style.id_style_musical}" not in request.form
+                for style in styles
+            )
+            or any(selection not in ("", "0", "2") for selection in selections.values())
+        ):
+            flash("Une préférence de style est invalide.", "danger")
+            return redirect(url_for("client.preferences_styles"))
+
+        try:
+            for style_id, selection in selections.items():
+                preference = preferences.get(style_id)
+                if selection == "":
+                    if preference:
+                        db.session.delete(preference)
+                elif preference:
+                    preference.coefficient = float(selection)
+                else:
+                    db.session.add(
+                        Preference_Style(
+                            current_user.email_user,
+                            style_id,
+                            float(selection),
+                        )
+                    )
+
+            invalider_cache_recommandations(current_user.email_user)
+            db.session.commit()
+            flash("Vos préférences musicales ont été enregistrées.", "success")
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Impossible d'enregistrer vos préférences musicales.", "danger")
+        return redirect(url_for("client.preferences_styles"))
+
+    styles_affiches = []
+    for style in styles:
+        chemin = []
+        styles_visites = set()
+        style_actuel = style
+        while style_actuel and style_actuel.id_style_musical not in styles_visites:
+            styles_visites.add(style_actuel.id_style_musical)
+            chemin.append(style_actuel.nom_style or "Style sans nom")
+            style_actuel = styles_par_id.get(style_actuel.id_style_parent)
+        preference = preferences.get(style.id_style_musical)
+        styles_affiches.append(
+            {
+                "id": style.id_style_musical,
+                "label": " / ".join(reversed(chemin)),
+                "coefficient": preference.coefficient if preference else None,
+            }
+        )
+    styles_affiches.sort(key=lambda style: style["label"].casefold())
+    return render_template(
+        "preferencesStyles.html",
+        title="Mes styles musicaux",
+        styles=styles_affiches,
+    )
 
 
 def _recommander_evenements(email_user, festivals):

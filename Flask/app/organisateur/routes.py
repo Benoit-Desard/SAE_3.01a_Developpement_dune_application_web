@@ -4,6 +4,7 @@ from flask import render_template, redirect, url_for, flash, request, session, j
 from flask_login import current_user, logout_user
 from . import organisateur_bp
 from app.models import *
+from app.recommandation import invalider_cache_recommandations, invalider_tous_caches_recommandations
 
 
 def viderPopUpMsg():
@@ -340,6 +341,7 @@ def supprimerBillet(id_billet):
     billet = db.session.get(Billet, id_billet)
     if billet and billet.id_festival == festivalActif.id_festival:
         try:
+            invalider_cache_recommandations(billet.email_user)
             db.session.delete(billet)
             db.session.commit()
             flash("Le billet a bien été supprimé.", "success")
@@ -387,6 +389,7 @@ def ajouterEvenement():
             db.session.add(nouveau)
             db.session.flush()
             db.session.add(Se_derouler(id_evenement=nouveau.id_evenement, id_festival=festivalActif.id_festival))
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a bien été ajouté.", "success")
             return redirect(url_for('organisateur.evenements'))
@@ -434,6 +437,7 @@ def modifierEvenement(id_evenement):
             evenement.est_gratuit = bool(request.form.get('est_gratuit'))
             evenement.necessite_preinscription = bool(request.form.get('necessite_preinscription'))
             evenement.est_public = bool(request.form.get('est_public'))
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a bien été modifié.", "success")
             return redirect(url_for('organisateur.evenements'))
@@ -453,6 +457,7 @@ def supprimerEvenement(id_evenement):
         try:
             db.session.delete(lienFestival)
             db.session.delete(evenement)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a bien été supprimé.", "success")
         except Exception:
@@ -513,6 +518,7 @@ def supprimerGroupe(id_groupe):
     if groupe and lienPart:
         try:
             db.session.delete(lienPart)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("Le groupe a bien été retiré de ce festival.", "success")
         except Exception:
@@ -626,6 +632,7 @@ def deplacerEvenementPlanning():
             return jsonify({ "ok": False, "message": f"Empiètement interdit : un groupe joue déjà dans « {autre.nom_evenement} » sur ce créneau."}), 409
     try:
         ev.date_debut_evenement = nouveauDebut
+        invalider_tous_caches_recommandations()
         db.session.commit()
         return jsonify({ "ok": True, "heure_texte": f"{nouveauDebut.strftime('%H:%M')} - {nouvelleFin.strftime('%H:%M')}", "minutes_debut": minutesDebut})
     except Exception:
@@ -872,6 +879,7 @@ def attribuerEvenementGroupe():
     try:
         nouvelleAttr = Se_produire( id_groupe=idGroupe, id_evenement=idEvenement, temps_montage=tempsMontage, temps_demontage=tempsDemontage)
         db.session.add(nouvelleAttr)
+        invalider_tous_caches_recommandations()
         db.session.commit()
         flash(f"Événement « {evenement.nom_evenement} » attribué à « {groupe.nom_groupe} ».", "success")
     except Exception:
@@ -894,6 +902,7 @@ def retirerEvenementGroupe():
     if lien:
         try:
             db.session.delete(lien)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a été retiré du groupe.", "success")
         except Exception:
