@@ -1,46 +1,251 @@
 {% extends "base.html" %}
-{% block title %}Les événements{% endblock %}
+{% block title %}Mon planning{% endblock %}
 {% block retour_button %}
 <a href="{{ url_for('client.accueil') }}" class="btn btn-outline-light me-2 text-decoration-none">
     <i class="bi bi-arrow-left"></i> Espace client
 </a>
 {% endblock %}
 {% block content %}
-<main class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-12 col-lg-8">
-            <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-dark">
-                <h1 class="fw-bold text-dark fs-3 mb-0">Les événements</h1>
-                <p class="text-secondary fw-medium small mb-0">Programmation publique du festival</p>
-            </div>
+<style>
+    .planning-wrapper {
+        overflow-x: auto;
+        background: #fff;
+        border-radius: 0.75rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    }
+    .planning-grid {
+        display: grid;
+        grid-template-columns: 64px repeat(7, minmax(150px, 1fr));
+        min-width: 1120px;
+    }
+    .planning-header-cell {
+        background-color: #8b0565;
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+        padding: 0.6rem 0.4rem;
+        border-right: 1px solid rgba(255,255,255,0.2);
+        font-size: 0.85rem;
+    }
+    .planning-header-cell.hors-festival,
+    .planning-day-col.hors-festival {
+        background-color: #f1f3f5;
+    }
+    .planning-hours-col,
+    .planning-day-col {
+        position: relative;
+        height: 1152px;
+    }
+    .planning-hours-col {
+        background: #f8f9fa;
+        border-right: 1px solid #dee2e6;
+    }
+    .planning-day-col {
+        border-right: 1px solid #e9ecef;
+        background-image: repeating-linear-gradient(
+            to bottom,
+            #f1f3f5 0px,
+            #f1f3f5 1px,
+            transparent 1px,
+            transparent 24px,
+            #dee2e6 24px,
+            #dee2e6 25px,
+            transparent 25px,
+            transparent 48px
+        );
+    }
+    .hour-label {
+        position: absolute;
+        left: 0;
+        right: 6px;
+        text-align: right;
+        font-size: 0.7rem;
+        color: #6c757d;
+        transform: translateY(-50%);
+    }
+    .event-block {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        z-index: 2;
+        overflow: hidden;
+        padding: 4px 6px;
+        border: 1px solid #d6a4c7;
+        border-left: 4px solid #8b0565;
+        border-radius: 6px;
+        background: #f8f0f6;
+        font-size: 0.75rem;
+    }
+</style>
 
-            <div class="card p-3 shadow-sm border-0 rounded-3">
-                <h2 class="fs-5 fw-semibold text-dark mb-3">Événements à venir</h2>
-                {% for evenement in evenements %}
-                    <article class="row align-items-center p-2 mb-2 mx-0 border rounded-2">
-                        <div class="col-12 col-md-5">
-                            <span class="fw-semibold">{{ evenement.nom_evenement }}</span>
-                            <div class="text-muted small">
-                                {{ evenement.lieu.nom_lieu if evenement.lieu else 'Lieu à venir' }}
-                            </div>
+<main class="container-fluid py-4 px-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
+        <div>
+            <h1 class="fw-bold text-dark fs-3 mb-0">Mon planning</h1>
+            {% if festival_actif %}
+                <p class="text-secondary small mb-0">
+                    Festival : <strong>{{ festival_actif.nom_festival }}</strong>
+                    {% if festival_actif.date_debut_festival and festival_actif.date_fin_festival %}
+                        (du {{ festival_actif.date_debut_festival.strftime('%d/%m/%Y') }} au {{ festival_actif.date_fin_festival.strftime('%d/%m/%Y') }})
+                    {% endif %}
+                    — les chevauchements sont calculés sans les temps de montage et de démontage.
+                </p>
+            {% endif %}
+        </div>
+
+        {% if festivals %}
+            <form method="get" action="{{ url_for('client.evenements') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                <label for="festival-select" class="form-label mb-0 fw-semibold">Choisir un festival</label>
+                <select id="festival-select" name="festival" class="form-select" aria-label="Choisir un festival">
+                    {% for festival in festivals %}
+                        <option value="{{ festival.id_festival }}" {% if festival_actif and festival.id_festival == festival_actif.id_festival %}selected{% endif %}>
+                            {{ festival.nom_festival }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-dark">Afficher</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if not festival_actif %}
+        <div class="alert alert-info">Aucun festival n'est actuellement disponible pour créer un planning.</div>
+    {% else %}
+        <div class="card p-3 mb-3 shadow-sm border-0">
+            <form method="post" action="{{ url_for('client.modifier_planning_evenements') }}" class="row g-2 align-items-end">
+                <input type="hidden" name="action" value="ajouter">
+                <input type="hidden" name="id_festival" value="{{ festival_actif.id_festival }}">
+                <input type="hidden" name="semaine" value="{{ semaine_courante }}">
+                <div class="col-12 col-md-8">
+                    <label for="event-select" class="form-label fw-semibold">Ajouter un événement à votre planning</label>
+                    <select id="event-select" name="id_evenement" class="form-select" required {% if not evenements_disponibles %}disabled{% endif %}>
+                        {% for evenement in evenements_disponibles %}
+                            <option value="{{ evenement.id_evenement }}">
+                                {{ evenement.date_debut_evenement.strftime('%d/%m à %H:%M') if evenement.date_debut_evenement else 'Horaire à définir' }}
+                                — {{ evenement.nom_evenement }}
+                            </option>
+                        {% else %}
+                            <option value="">Aucun événement public à ajouter pour ce festival.</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <button type="submit" class="btn text-white fw-semibold w-100" style="background-color: #8b0565;" {% if not evenements_disponibles %}disabled{% endif %}>
+                        <i class="bi bi-plus-circle"></i> Ajouter à mon planning
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {% if conflit %}
+            <section class="card border-warning shadow-sm mb-3" aria-labelledby="conflict-heading">
+                <div class="card-body">
+                    <h2 id="conflict-heading" class="h5 fw-bold">Ces événements se chevauchent</h2>
+                    <p class="text-secondary">Choisissez l'événement que vous souhaitez conserver dans votre planning. Les autres événements en conflit seront retirés.</p>
+                    <form method="post" action="{{ url_for('client.modifier_planning_evenements') }}">
+                        <input type="hidden" name="action" value="resoudre_conflit">
+                        <input type="hidden" name="id_festival" value="{{ festival_actif.id_festival }}">
+                        <input type="hidden" name="id_evenement" value="{{ conflit.nouveau.id_evenement }}">
+                        <input type="hidden" name="semaine" value="{{ semaine_courante }}">
+
+                        <div class="list-group mb-3">
+                            {% for evenement in conflit.existants %}
+                                <label class="list-group-item d-flex gap-2 align-items-start">
+                                    <input class="form-check-input mt-1" type="radio" name="garder_id" value="{{ evenement.id_evenement }}" required>
+                                    <span>
+                                        <strong>Garder : {{ evenement.nom_evenement }}</strong>
+                                        <span class="d-block text-muted small">
+                                            {{ evenement.date_debut_evenement.strftime('%d/%m/%Y à %H:%M') }}
+                                            {% if evenement.lieu %} - {{ evenement.lieu.nom_lieu }}{% endif %}
+                                        </span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                            <label class="list-group-item d-flex gap-2 align-items-start">
+                                <input class="form-check-input mt-1" type="radio" name="garder_id" value="{{ conflit.nouveau.id_evenement }}" required>
+                                <span>
+                                    <strong>Garder : {{ conflit.nouveau.nom_evenement }}</strong>
+                                    <span class="d-block text-muted small">
+                                        {{ conflit.nouveau.date_debut_evenement.strftime('%d/%m/%Y à %H:%M') }}
+                                        {% if conflit.nouveau.lieu %} — {{ conflit.nouveau.lieu.nom_lieu }}{% endif %}
+                                    </span>
+                                </span>
+                            </label>
                         </div>
-                        <div class="col-12 col-md-4 text-md-center">
-                            <span class="text-secondary small">
-                                {{ evenement.date_debut_evenement.strftime('%d/%m/%Y à %H:%M') if evenement.date_debut_evenement else '' }}
-                            </span>
-                        </div>
-                        <div class="col-12 col-md-3 text-md-end">
-                            <span class="text-secondary small">
-                                {% if evenement.est_gratuit %}Gratuit{% else %}Avec billet{% endif %}
-                                {% if evenement.necessite_preinscription %} · Préinscription{% endif %}
-                            </span>
-                        </div>
-                    </article>
-                {% else %}
-                    <p class="text-muted small mb-0">Aucun événement public n'est disponible.</p>
+                        <button type="submit" class="btn btn-warning">Confirmer mon choix</button>
+                    </form>
+                </div>
+            </section>
+        {% endif %}
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            {% if peut_reculer and semaine_prec %}
+                <a href="{{ url_for('client.evenements', festival=festival_actif.id_festival, semaine=semaine_prec) }}" class="btn btn-outline-dark btn-sm">
+                    <i class="bi bi-chevron-left"></i> Semaine précédente
+                </a>
+            {% else %}
+                <button type="button" class="btn btn-outline-secondary btn-sm" disabled><i class="bi bi-chevron-left"></i> Semaine précédente</button>
+            {% endif %}
+            <span class="text-muted small">Planning hebdomadaire</span>
+            {% if peut_avancer and semaine_suiv %}
+                <a href="{{ url_for('client.evenements', festival=festival_actif.id_festival, semaine=semaine_suiv) }}" class="btn btn-outline-dark btn-sm">
+                    Semaine suivante <i class="bi bi-chevron-right"></i>
+                </a>
+            {% else %}
+                <button type="button" class="btn btn-outline-secondary btn-sm" disabled>Semaine suivante <i class="bi bi-chevron-right"></i></button>
+            {% endif %}
+        </div>
+
+        {% if not a_evenement_semaine %}
+            <p class="text-muted small">Aucun événement n'est planifié cette semaine.</p>
+        {% endif %}
+        <div class="planning-wrapper">
+            <div class="planning-grid">
+                <div class="planning-header-cell">Heure</div>
+                {% for jour in jours_semaine %}
+                    <div class="planning-header-cell {% if not jour.dans_festival %}hors-festival{% endif %}">{{ jour.label }}</div>
+                {% endfor %}
+
+                <div class="planning-hours-col" id="planning-hours-col"></div>
+                {% for jour in jours_semaine %}
+                    <div class="planning-day-col {% if not jour.dans_festival %}hors-festival{% endif %}">
+                        {% for evenement in evenements_par_jour[jour.date_iso] %}
+                            <article class="event-block" style="top: {{ evenement.top_px }}px; height: {{ evenement.height_px }}px;">
+                                <div class="d-flex justify-content-between align-items-start gap-1">
+                                    <span class="badge bg-dark">{{ evenement.heure }}</span>
+                                    <form method="post" action="{{ url_for('client.modifier_planning_evenements') }}" class="m-0">
+                                        <input type="hidden" name="action" value="supprimer">
+                                        <input type="hidden" name="id_festival" value="{{ festival_actif.id_festival }}">
+                                        <input type="hidden" name="id_evenement" value="{{ evenement.id_evenement }}">
+                                        <input type="hidden" name="semaine" value="{{ semaine_courante }}">
+                                        <button type="submit" class="btn btn-sm btn-light border py-0 px-1" title="Retirer de mon planning" aria-label="Retirer {{ evenement.nom }} du planning">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="fw-bold text-dark text-truncate mt-1">{{ evenement.nom }}</div>
+                                <div class="text-muted text-truncate" style="font-size: 0.68rem;">{{ evenement.lieu }}</div>
+                            </article>
+                        {% endfor %}
+                    </div>
                 {% endfor %}
             </div>
         </div>
-    </div>
+    {% endif %}
 </main>
+
+{% if festival_actif %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const hoursCol = document.getElementById("planning-hours-col");
+    for (let hour = 0; hour < 24; hour++) {
+        const label = document.createElement("div");
+        label.className = "hour-label";
+        label.style.top = `${hour * 48}px`;
+        label.textContent = `${String(hour).padStart(2, "0")}:00`;
+        hoursCol.appendChild(label);
+    }
+});
+</script>
+{% endif %}
 {% endblock %}
