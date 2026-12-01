@@ -145,6 +145,10 @@ body {
   --couleur-rgb: 255, 75, 75;
 }
 
+.btn-vert{
+  --couleur-rgb: 14, 240, 2;
+}
+
 .containerStylee .btnStylee::before,
 .containerStylee .btnStylee::after {
   background: rgb(var(--couleur-rgb));
