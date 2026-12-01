@@ -3,3 +3,4 @@ venv/
 .~lock*
 *.Identifier
 .venv/
+.coverage
