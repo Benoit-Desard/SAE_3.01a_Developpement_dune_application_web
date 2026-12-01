@@ -43,13 +43,11 @@
                                 <div class="col-5 text-truncate">
                                     <span>{{ utilisateur.email_user }}</span>
                                 </div>
-
-                                <div class="col-3 text-center">
-                                    <span class="text-secondary small">{{ utilisateur.enroler.nom_role }}</span>
-                                </div>
-
                                 <div class="col-4 text-end">
                                     <div class="d-flex justify-content-end gap-2">
+                                        <a href="{{ url_for('administrateur.ajouter_representant_groupe', email=utilisateur.email_user) }}" class="btn btn-sm btn-success">
+                                                Représentant
+                                        </a>
                                         <a href="{{ url_for('administrateur.modifier_utilisateur', email=utilisateur.email_user) }}" class="btn btn-sm btn-outline-primary">
                                             Modifier
                                         </a>
