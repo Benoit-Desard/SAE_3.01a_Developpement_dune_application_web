@@ -5,6 +5,13 @@
             <h1 class="text-center" style="font-size: 60px;">Vos Billets des Fest'IUT'O</h1>
             <h2 class="text-center" style="font-size: 30px;">Voici tous les prochains festivals où vous participerez</h2>
         </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="alert {{ 'alert-success' if category == 'success' else 'alert-danger' }}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
         {% for festival, nb_billets in billets %}
             {% if loop.index0 % 3 == 0 %}
                 <div class="row">
