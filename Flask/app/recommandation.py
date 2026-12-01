@@ -50,8 +50,21 @@ def invalider_cache_recommandations(email_user):
     if cache:
         cache.est_valide = False
 
+def invalider_tous_caches_recommandations():
+    caches = db.session.execute(db.select(Cache_Recommandation)).scalars()
+    for cache in caches:
+        cache.est_valide = False
+
 def recommandations(email_user):
     cache = db.session.get(Cache_Recommandation, email_user)
+    if (
+        cache
+        and cache.est_valide
+        and cache.groupes_ids is not None
+        and cache.evenements_ids is not None
+        and cache.festivals_ids is not None
+    ):
+        return cache.groupes_ids, cache.evenements_ids, cache.festivals_ids
 
     styles_dict = {s.id_style_musical: s for s in db.session.execute(db.select(Style_musical)).scalars().all()}
     prefs_styles = {
@@ -89,7 +102,15 @@ def recommandations(email_user):
     #Recommandations des events
     festivals_billets = db.session.execute(db.select(Billet.id_festival).where(Billet.email_user == email_user)).scalars().all()
 
-    evenements_candidats = db.session.execute(db.select(Evenement).join(Se_derouler).where(Se_derouler.id_festival.in_(festivals_billets), Evenement.est_public == True)).scalars().all()
+    evenements_candidats = db.session.execute(
+        db.select(Evenement)
+        .join(Se_derouler)
+        .where(
+            Se_derouler.id_festival.in_(festivals_billets),
+            Evenement.est_public.is_(True),
+            Evenement.date_debut_evenement.is_not(None),
+        )
+    ).scalars().all()
 
     events_notes = []
     for ev in evenements_candidats:

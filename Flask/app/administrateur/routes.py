@@ -4,6 +4,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import delete
 from . import administrateur_bp
 from app.models import *
+from app.recommandation import invalider_tous_caches_recommandations
 from datetime import datetime
 
 
@@ -292,11 +293,7 @@ def supprimer_groupe(id_groupe):
                 if representant and representant.enroler and representant.enroler.nom_role == "Groupe":
                     representant.id_role = role_utilisateur.id_role
 
-        for cache in db.session.execute(
-            db.select(Cache_Recommandation)
-        ).scalars():
-            cache.est_valide = False
-
+        invalider_tous_caches_recommandations()
         db.session.delete(groupe)
         db.session.commit()
         flash("Le groupe a été supprimé avec succès.", "success")
@@ -401,6 +398,7 @@ def ajouter_festival():
 
         nouveau_festival = Festival(id_festival=None, nom_festival=nom_festival, date_debut_festival=date_debut_obj, date_fin_festival=date_fin_obj, nb_billet_max=nb_billets, prixBillet=prix_billet)
         db.session.add(nouveau_festival)
+        invalider_tous_caches_recommandations()
         db.session.commit()
         
         flash("Le festival a bien été ajouté.", "success")
@@ -535,6 +533,7 @@ def modifier_festival(id):
         festival.prixBillet = prix_billet
 
         try:
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("Le festival a bien été modifié.", "success")
             return redirect(url_for('administrateur.administrateur_festivals'))
@@ -653,6 +652,7 @@ def ajouter_representant_groupe(email):
         db.session.flush()
         db.session.add(Gerer(id_groupe=groupe.id_groupe, email_user=utilisateur.email_user))
         utilisateur.id_role = role_groupe.id_role
+        invalider_tous_caches_recommandations()
         db.session.commit()
         flash("Le groupe a été créé et l'utilisateur en est maintenant le représentant.", "success")
     except Exception:
@@ -755,6 +755,7 @@ def supprimer_festival(id):
     if festival:
         try:
             db.session.delete(festival)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("Le festival a bien été supprimé.", "success")
         except Exception:

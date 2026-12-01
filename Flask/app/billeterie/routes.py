@@ -3,6 +3,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import func
 from ..app import db
 from ..models import Billet, Enregistrer_favoris, Festival, Groupe, Participer
+from ..recommandation import invalider_cache_recommandations
 from . import billeterie_bp
 
 MAX_BILLETS_PAR_UTILISATEUR = 20
@@ -83,6 +84,7 @@ def achatEnCours(festival_id):
         festival.nb_billet_max -= nbBillets
         for _ in range(nbBillets):
             db.session.add(Billet(None, festival_id, current_user.email_user))
+        invalider_cache_recommandations(current_user.email_user)
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -134,6 +136,7 @@ def supprimerBillet(festival_id):
         for billet in billets[:nbBilletsASupprimer]:
             db.session.delete(billet)
         festival.nb_billet_max += nbBilletsASupprimer
+        invalider_cache_recommandations(current_user.email_user)
         db.session.commit()
         flash(f'{nbBilletsASupprimer} billet(s) supprimé(s).', 'success')
     except Exception:
