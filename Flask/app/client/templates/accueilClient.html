@@ -32,6 +32,51 @@
                 </div>
             </div>
 
+            <section class="card p-3 shadow-sm border-0 rounded-3 mb-4">
+                <h2 class="fs-5 fw-semibold text-dark mb-1">Suggestions pour vous</h2>
+                <p class="text-secondary small mb-3">Les suggestions privilégient vos artistes favoris, puis les événements avec des artistes aux styles musicaux proches, dans les festivals où vous avez un billet.</p>
+                <div class="row g-3">
+                    {% for suggestion in evenements_recommandes %}
+                        <div class="col-12 col-md-6">
+                            <article class="border rounded-2 p-3 h-100">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <h3 class="h6 fw-semibold mb-0">{{ suggestion.evenement.nom_evenement }}</h3>
+                                    {% if suggestion.artistes_favoris %}
+                                        <span class="badge text-bg-primary">Artiste favori sur scène</span>
+                                    {% elif suggestion.score > 1 %}
+                                        <span class="badge text-bg-info">Style musical proche</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary">Autre événement du festival</span>
+                                    {% endif %}
+                                </div>
+                                <p class="text-secondary small mb-2">
+                                    {{ suggestion.evenement.date_debut_evenement.strftime('%d/%m/%Y à %H:%M') }}
+                                    · {{ suggestion.evenement.lieu.nom_lieu if suggestion.evenement.lieu else 'Lieu à venir' }}
+                                </p>
+                                <p class="small mb-2">
+                                    {% if suggestion.artistes_favoris %}
+                                        <strong>Vos favoris sur scène :</strong> {{ suggestion.artistes_favoris | join(', ') }}
+                                    {% elif suggestion.score > 1 %}
+                                        <strong>Artistes aux styles proches :</strong> {{ suggestion.artistes_similaires | join(', ') }}
+                                    {% else %}
+                                        <strong>Artistes programmés :</strong> {{ suggestion.artistes_similaires | join(', ') }}
+                                    {% endif %}
+                                </p>
+                                <p class="text-muted small mb-3">
+                                    Festival{% if suggestion.festivals|length != 1 %}s{% endif %} :
+                                    {{ suggestion.festivals | join(', ') }}
+                                </p>
+                                <a href="{{ url_for('client.evenements', festival=suggestion.festival_id) }}" class="btn btn-sm btn-outline-primary">
+                                    Voir le planning
+                                </a>
+                            </article>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucune suggestion pour le moment. Ajoutez des artistes à vos favoris et assurez-vous d'avoir un billet pour le festival où ils se produisent.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
             <div class="card p-3 shadow-sm border-0 rounded-3">
                 <h2 class="fs-5 fw-semibold text-dark mb-3">Prochains festivals</h2>
                 <div class="row g-3">
