@@ -42,3 +42,9 @@ def achatEnCours(festival_id):
 
     flash(f'Achat de {nbBillets} billet(s) pour le festival "{festival.nom_festival}" réussi', 'validé')
     return redirect(url_for('billeterie.achat', festival_id=festival_id))
+
+@billeterie_bp.route('/billeterie/mesbillets')
+@login_required
+def mesBillets():
+    billets = db.session.execute(db.select(Billet).filter_by(email_user=current_user.email_user)).scalars().all()
+    return render_template('mesBillets.html', title='Mes Billets', billets=billets)
