@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from ..app import db
 from ..models import *
@@ -29,6 +30,106 @@ def accueil():
     festivals = db.session.execute(db.select(Festival).order_by(Festival.date_debut_festival)).scalars().all()
     evenements_recommandes = _recommander_evenements(current_user.email_user, festivals)
     return render_template("suggestions.html",title="Suggestions",festivals=festivals,evenements_recommandes=evenements_recommandes)
+
+
+def _evenement_preinscriptible(id_evenement):
+    evenement = db.session.execute(
+        db.select(Evenement)
+        .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement)
+        .where(
+            Evenement.id_evenement == id_evenement,
+            Evenement.est_public.is_(True),
+            Evenement.necessite_preinscription.is_(True),
+        )
+        .distinct()
+    ).scalar_one_or_none()
+    if not evenement or not evenement.date_debut_evenement or evenement.date_debut_evenement <= datetime.now():
+        return None
+    return evenement
+
+
+@client_bp.route("/preinscriptions/")
+@client_required
+def preinscriptions():
+    evenements = db.session.execute(
+        db.select(Evenement)
+        .join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement)
+        .where(
+            Evenement.est_public.is_(True),
+            Evenement.necessite_preinscription.is_(True),
+            Evenement.date_debut_evenement > datetime.now(),
+        )
+        .order_by(Evenement.date_debut_evenement)
+        .distinct()
+    ).scalars().all()
+    inscriptions = set(
+        db.session.execute(
+            db.select(Se_preinscrire.id_evenement).where(
+                Se_preinscrire.email_user == current_user.email_user,
+                Se_preinscrire.id_evenement.in_(
+                    [evenement.id_evenement for evenement in evenements]
+                ),
+            )
+        ).scalars().all()
+    ) if evenements else set()
+    return render_template(
+        "preinscriptions.html",
+        title="Pré-inscriptions",
+        evenements=evenements,
+        inscriptions=inscriptions,
+    )
+
+
+@client_bp.route("/preinscriptions/<int:id_evenement>/inscrire", methods=["POST"])
+@client_required
+def inscrire_evenement(id_evenement):
+    evenement = _evenement_preinscriptible(id_evenement)
+    if not evenement:
+        flash("Cet événement n'est pas ouvert aux pré-inscriptions.", "danger")
+        return redirect(url_for("client.preinscriptions"))
+
+    cle_inscription = (id_evenement, current_user.email_user)
+    if db.session.get(Se_preinscrire, cle_inscription):
+        flash("Vous êtes déjà pré-inscrit à cet événement.", "warning")
+        return redirect(url_for("client.preinscriptions"))
+
+    try:
+        db.session.add(Se_preinscrire(id_evenement, current_user.email_user))
+        db.session.commit()
+        flash("Votre pré-inscription est enregistrée.", "success")
+    except IntegrityError:
+        db.session.rollback()
+        flash("Vous êtes déjà pré-inscrit à cet événement.", "warning")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Impossible d'enregistrer votre pré-inscription.", "danger")
+    return redirect(url_for("client.preinscriptions"))
+
+
+@client_bp.route("/preinscriptions/<int:id_evenement>/annuler", methods=["POST"])
+@client_required
+def annuler_preinscription(id_evenement):
+    evenement = _evenement_preinscriptible(id_evenement)
+    if not evenement:
+        flash("Cet événement n'est pas ouvert aux pré-inscriptions.", "danger")
+        return redirect(url_for("client.preinscriptions"))
+
+    inscription = db.session.get(
+        Se_preinscrire, (id_evenement, current_user.email_user)
+    )
+    if not inscription:
+        flash("Vous n'êtes pas pré-inscrit à cet événement.", "warning")
+        return redirect(url_for("client.preinscriptions"))
+
+    try:
+        db.session.delete(inscription)
+        db.session.commit()
+        flash("Votre pré-inscription a été annulée.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Impossible d'annuler votre pré-inscription.", "danger")
+    return redirect(url_for("client.preinscriptions"))
+
 
 def _recommander_evenements(email_user, festivals):
     festivals_achetes = set(db.session.execute(db.select(Billet.id_festival).where(Billet.email_user == email_user)).scalars().all())
