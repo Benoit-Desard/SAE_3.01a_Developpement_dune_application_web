@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Espace client{% endblock %}
+{% block title %}Nos suggestions{% endblock %}
 {% block retour_button %}
 <a href="{{ url_for('accueil.accueil') }}" class="btn btn-outline-light me-2 text-decoration-none">
     <i class="bi bi-arrow-left"></i> Accueil
@@ -10,28 +10,9 @@
     <div class="row justify-content-center">
         <div class="col-12 col-lg-8">
             <div class="mb-4 pb-2 border-bottom border-dark text-center">
-                <h1 class="fw-bold text-dark fs-3 mb-1">Espace client</h1>
-                <p class="text-secondary fw-medium small mb-0">Bienvenue, découvrez les festivals et gérez vos réservations.</p>
+                <h1 class="fw-bold text-dark fs-3 mb-1">Nos suggestions</h1>
+                <p class="text-secondary fw-medium small mb-0">Découvrez les événements qui pourraient vous plaire en fonction de vos goûts musicaux et de vos préférences.</p>
             </div>
-
-            <div class="row g-3 mb-4">
-                <div class="col-12 col-md-6">
-                    <a href="{{ url_for('client.evenements') }}" class="btn btn-outline-primary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
-                        <i class="bi bi-calendar-event fs-5"></i> Consulter les événements
-                    </a>
-                </div>
-                <div class="col-12 col-md-6">
-                    <a href="{{ url_for('client.billets') }}" class="btn btn-outline-dark w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
-                        <i class="bi bi-ticket-perforated fs-5"></i> Gérer mes billets
-                    </a>
-                </div>
-                <div class="col-12">
-                    <a href="{{ url_for('client.compte') }}" class="btn btn-outline-secondary w-100 py-3 fw-semibold shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
-                        <i class="bi bi-person-gear fs-5"></i> Gérer mon compte
-                    </a>
-                </div>
-            </div>
-
             <section class="card p-3 shadow-sm border-0 rounded-3 mb-4">
                 <h2 class="fs-5 fw-semibold text-dark mb-1">Suggestions pour vous</h2>
                 <p class="text-secondary small mb-3">Les suggestions privilégient vos artistes favoris, puis les événements avec des artistes aux styles musicaux proches, dans les festivals où vous avez un billet.</p>
@@ -62,13 +43,6 @@
                                         <strong>Artistes programmés :</strong> {{ suggestion.artistes_similaires | join(', ') }}
                                     {% endif %}
                                 </p>
-                                <p class="text-muted small mb-3">
-                                    Festival{% if suggestion.festivals|length != 1 %}s{% endif %} :
-                                    {{ suggestion.festivals | join(', ') }}
-                                </p>
-                                <a href="{{ url_for('client.evenements', festival=suggestion.festival_id) }}" class="btn btn-sm btn-outline-primary">
-                                    Voir le planning
-                                </a>
                             </article>
                         </div>
                     {% else %}
