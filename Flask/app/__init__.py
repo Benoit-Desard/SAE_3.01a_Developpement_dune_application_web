@@ -11,6 +11,7 @@ from app.organisateur import organisateur_bp
 from app.administrateur import administrateur_bp
 from app.favoris import favoris_bp
 from app.groupe import groupe_bp
+from app.client import client_bp
 from .models import Base, Role, Utilisateur
 
 
@@ -20,6 +21,7 @@ app.register_blueprint(organisateur_bp)
 app.register_blueprint(administrateur_bp)
 app.register_blueprint(favoris_bp)
 app.register_blueprint(groupe_bp)
+app.register_blueprint(client_bp)
 Bootstrap(app)
 
 login_manager.init_app(app)

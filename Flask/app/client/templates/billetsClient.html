@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Mes billets{% endblock %}
+{% block retour_button %}
+<a href="{{ url_for('client.accueil') }}" class="btn btn-outline-light me-2 text-decoration-none">
+    <i class="bi bi-arrow-left"></i> Espace client
+</a>
+{% endblock %}
+{% block content %}
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <div class="mb-4 pb-2 border-bottom border-dark text-center">
+                <h1 class="fw-bold text-dark fs-3 mb-1">Mes billets</h1>
+                <p class="text-secondary fw-medium small mb-0">Réservez et retrouvez vos billets de festival.</p>
+            </div>
+
+            <div class="card p-3 mb-4 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Festivals disponibles</h2>
+                <div class="row g-3">
+                    {% for festival in festivals %}
+                        <div class="col-12">
+                            <div class="row align-items-center p-2 mx-0 border rounded-2">
+                                <div class="col-12 col-md-8">
+                                    <span class="fw-semibold">{{ festival.nom_festival }}</span>
+                                    <div class="text-secondary small">
+                                        {{ festival.date_debut_festival.strftime('%d/%m/%Y') }}
+                                        {% if festival.prixBillet is not none %} · {{ festival.prixBillet }} €{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-4 text-md-end mt-2 mt-md-0">
+                                    <form method="post" class="m-0">
+                                        <input type="hidden" name="id_festival" value="{{ festival.id_festival }}">
+                                        <button class="btn btn-sm btn-outline-primary" type="submit">Réserver un billet</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun festival n'est disponible.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Mes réservations</h2>
+                {% for billet in billets %}
+                    <div class="row align-items-center p-2 mb-2 mx-0 border rounded-2">
+                        <div class="col">
+                            <span class="fw-semibold">{{ billet.festival.nom_festival }}</span>
+                        </div>
+                        <div class="col-auto text-secondary small">Billet n°{{ billet.id_billet }}</div>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0">Vous n'avez encore aucune réservation.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

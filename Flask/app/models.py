@@ -75,7 +75,7 @@ class Hebergement(Base):
     nom_hebergement = Column(Text)
     adresse_hebergement = Column(Text)
     capacite_max = Column(Integer)
-    habiter = relationship("habiter", back_populates="hebergement")
+    habiter = relationship("habiter", back_populates="hebergement", cascade="all, delete-orphan")
 
     def __init__(self, id_hebergement, nom_hebergement, adresse_hebergement, capacite_max):
         self.id_hebergement = id_hebergement
@@ -108,10 +108,10 @@ class Festival(Base):
     date_fin_festival = Column(Date)
     nb_billet_max = Column(Integer)
     prixBillet = Column(Numeric(10, 2))
-    participer = relationship("Participer", back_populates="festival")
-    se_derouler = relationship("Se_derouler", back_populates="festival")
-    billet = relationship("Billet", back_populates="festival")
-    organiser = relationship("Organiser", back_populates="festival")
+    participer = relationship("Participer", back_populates="festival", cascade="all, delete-orphan")
+    se_derouler = relationship("Se_derouler", back_populates="festival", cascade="all, delete-orphan")
+    billet = relationship("Billet", back_populates="festival", cascade="all, delete-orphan")
+    organiser = relationship("Organiser", back_populates="festival", cascade="all, delete-orphan")
 
     def __init__(self, id_festival, nom_festival, date_debut_festival, date_fin_festival, nb_billet_max, prixBillet):
         self.id_festival = id_festival
@@ -147,7 +147,7 @@ class Lieu(Base):
     id_lieu = Column(Integer, primary_key=True)
     nom_lieu = Column(Text)
     jauge_max = Column(Integer)
-    evenement = relationship("Evenement", back_populates="lieu")
+    evenement = relationship("Evenement", back_populates="lieu", cascade="all, delete-orphan")
 
     def __init__(self, id_lieu, nom_lieu, jauge_max):
         self.id_lieu = id_lieu
@@ -168,9 +168,9 @@ class Evenement(Base):
     est_public = Column(Boolean)
     id_lieu = Column(Integer, ForeignKey('Lieu.id_lieu'))
     lieu = relationship("Lieu", back_populates="evenement")
-    se_produire = relationship("Se_produire", back_populates="evenement")
-    se_derouler = relationship("Se_derouler", back_populates="evenement")
-    se_preinscrire = relationship("Se_preinscrire", back_populates="evenement")
+    se_produire = relationship("Se_produire", back_populates="evenement", cascade="all, delete-orphan")
+    se_derouler = relationship("Se_derouler", back_populates="evenement", cascade="all, delete-orphan")
+    se_preinscrire = relationship("Se_preinscrire", back_populates="evenement", cascade="all, delete-orphan")
 
     def __init__(self, id_evenement, nom_evenement, date_debut_evenement, duree, est_gratuit, necessite_preinscription, est_public, id_lieu):
         self.id_evenement = id_evenement
@@ -286,38 +286,16 @@ class Se_preinscrire(Base):
     def __str__(self):
         return f"Se_preinscrire: {self.id_evenement} - {self.email_user}"
 
-class Date_billet(Base):
-    __tablename__ = 'Date_Billet'
-    id_date_validite = Column(Integer, primary_key=True)
-    date_deb = Column(Date)
-    date_fin = Column(Date)
-    billet= relationship("Billet", back_populates="date_billet")
-
-    def __init__(self, id_date_validite, date_deb, date_fin):
-        self.id_date_validite = id_date_validite
-        self.date_deb = date_deb
-        self.date_fin = date_fin
-
-    def __str__(self):
-        return f"Date_billet: {self.id_date_validite} - {self.date_deb} - {self.date_fin}"
-
 class Billet(Base):
     __tablename__ = 'Billet'
     id_billet = Column(Integer, primary_key=True)
-    type_billet = Column(Text)
-    prix = Column(Numeric(10, 2))
-    id_date_validite = Column(Integer, ForeignKey('Date_Billet.id_date_validite'))
     id_festival = Column(Integer, ForeignKey('Festival.id_festival'))
     email_user = Column(Text, ForeignKey('Utilisateur.email_user'))
     utilisateur = relationship("Utilisateur", back_populates="billet")
     festival = relationship("Festival", back_populates="billet")
-    date_billet = relationship("Date_billet", back_populates="billet")
 
-    def __init__(self, id_billet, type_billet, prix, id_date_validite, id_festival, email_user):
+    def __init__(self, id_billet, id_festival, email_user):
         self.id_billet = id_billet
-        self.type_billet = type_billet
-        self.prix = prix
-        self.id_date_validite = id_date_validite
         self.id_festival = id_festival
         self.email_user = email_user
 
