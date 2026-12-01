@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Mes hébergements{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('groupe.accueil') }}" class="btn btn-outline-light me-3">
+    Retour à mon espace groupe
+</a>
+{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <h1 class="mb-4">Les hébergements de mon groupe</h1>
+
+    {% if hebergements %}
+    <div class="row g-4">
+        {% for hebergement in hebergements %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <article class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 card-title">{{ hebergement.nom_hebergement or "Hébergement sans nom" }}</h2>
+                    <p class="card-text">
+                        <strong>Adresse :</strong>
+                        {{ hebergement.adresse_hebergement or "Non renseignée" }}
+                    </p>
+                    <p class="card-text mb-0">
+                        <strong>Capacité maximale :</strong>
+                        {{ hebergement.capacite_max if hebergement.capacite_max is not none else "Non renseignée" }}
+                    </p>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="status">
+        Aucun hébergement n'est associé à votre groupe pour le moment.
+    </div>
+    {% endif %}
+</main>
+{% endblock %}
