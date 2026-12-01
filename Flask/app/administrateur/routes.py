@@ -269,6 +269,7 @@ def supprimer_groupe(id_groupe):
         associations_groupe = (
             Appartenir,
             habiter,
+            Affectation_Hebergement,
             Participer,
             Se_produire,
             Enregistrer_favoris,
@@ -329,6 +330,35 @@ def modifier_hebergement(id_hebergement):
                 raise ValueError()
         except ValueError:
             flash("La capacité maximale doit être un nombre entier positif.", "danger")
+            return render_template("adminModifHebergement.html", hebergement=hebergement)
+
+        places_par_jour = {}
+        affectations = db.session.execute(
+            db.select(Affectation_Hebergement).where(
+                Affectation_Hebergement.id_hebergement == id_hebergement
+            )
+        ).scalars().all()
+        for affectation in affectations:
+            if affectation.groupe:
+                places_par_jour[affectation.date_hebergement] = (
+                    places_par_jour.get(affectation.date_hebergement, 0)
+                    + max(len(affectation.groupe.appartenances), 1)
+                )
+        jour_en_surcharge = next(
+            (
+                (jour, places)
+                for jour, places in places_par_jour.items()
+                if places > capacite
+            ),
+            None,
+        )
+        if jour_en_surcharge:
+            jour, places = jour_en_surcharge
+            flash(
+                f"Cette capacité est inférieure aux {places} place(s) déjà attribuées "
+                f"le {jour.strftime('%d/%m/%Y')}.",
+                "danger",
+            )
             return render_template("adminModifHebergement.html", hebergement=hebergement)
 
         hebergement.nom_hebergement = nom_hebergement

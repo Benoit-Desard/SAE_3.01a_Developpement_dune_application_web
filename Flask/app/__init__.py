@@ -15,6 +15,7 @@ from app.groupe import groupe_bp
 from app.billeterie import billeterie_bp
 from .models import (
     Base,
+    Affectation_Hebergement,
     Cache_Recommandation,
     Preference_Groupe,
     Preference_Style,
@@ -42,5 +43,6 @@ with app.app_context():
             Preference_Style.__table__,
             Preference_Groupe.__table__,
             Cache_Recommandation.__table__,
+            Affectation_Hebergement.__table__,
         ],
     )
