@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Attribution des Hébergements{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div id="app-data" data-liens='{{ liens_existants | tojson }}' style="display: none;"></div>
+
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom border-dark">
+        <h1 class="fw-bold text-dark fs-3 mb-1">Attribution des Hébergements</h1>
+        <p class="text-secondary fw-medium small mb-0">
+            Festival actif : <strong>{{ festival_actif.nom_festival }}</strong> — Sélectionnez un groupe à gauche pour gérer ses hébergements à droite
+        </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else 'success') }} alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi {{ 'bi-exclamation-triangle-fill' if category == 'danger' else 'bi-check-circle-fill' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card p-3 shadow-sm border-0 rounded-3 h-100">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">1. Choisir un Groupe</h2>
+                
+                <div class="mb-3">
+                    <input type="text" id="search-groupe" class="form-control" placeholder="Rechercher un groupe..." autocomplete="off">
+                </div>
+
+                <div id="liste-groupes" class="list-group overflow-auto" style="max-height: 450px;">
+                    {% for groupe in groupes %}
+                        {% set nb_membres = groupe.appartenances | length %}
+                        <button type="button" 
+                                class="list-group-item list-group-item-action groupe-btn d-flex justify-content-between align-items-center {% if groupe.id_groupe == groupe_selectionne_id %}active bg-dark border-dark text-white{% endif %}"
+                                data-id="{{ groupe.id_groupe }}"
+                                data-nom="{{ groupe.nom_groupe }}"
+                                data-membres="{{ nb_membres if nb_membres > 0 else 1 }}">
+                            <div>
+                                <div class="fw-semibold">{{ groupe.nom_groupe }}</div>
+                                <small class="{% if groupe.id_groupe == groupe_selectionne_id %}text-light{% else %}text-muted{% endif %}">
+                                    {{ nb_membres }} membre(s)
+                                </small>
+                            </div>
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun groupe inscrit à ce festival.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card p-3 shadow-sm border-0 rounded-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="fs-5 fw-semibold text-dark mb-0">2. Gérer les Hébergements</h2>
+                    <span id="badge-groupe-actif" class="badge bg-secondary fs-6">
+                        {% for g in groupes if g.id_groupe == groupe_selectionne_id %}
+                            {{ g.nom_groupe }}
+                        {% endfor %}
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <input type="text" id="search-hebergement" class="form-control" placeholder="Rechercher un hébergement..." autocomplete="off">
+                </div>
+
+                <div id="liste-hebergements" class="overflow-auto" style="max-height: 450px;">
+                    {% for heb in hebergements %}
+                        {# Calcul dynamique du nombre de personnes déjà logées #}
+                        {% set nb_occupants = namespace(total=0) %}
+                        {% for h in heb.habiter %}
+                            {% if h.groupe %}
+                                {% set nb_occupants.total = nb_occupants.total + (h.groupe.appartenances | length if h.groupe.appartenances | length > 0 else 1) %}
+                            {% endif %}
+                        {% endfor %}
+                        {% set places_restantes = heb.capacite_max - nb_occupants.total if heb.capacite_max is not none else 9999 %}
+
+                        <div class="hebergement-item row align-items-center p-2 mb-2 mx-0 border rounded-2"
+                             data-id="{{ heb.id_hebergement }}"
+                             data-places-restantes="{{ places_restantes }}"
+                             data-recherche="{{ (heb.nom_hebergement ~ ' ' ~ (heb.adresse_hebergement or '')) | lower }}">
+                            <div class="col-7 text-truncate">
+                                <span class="fw-semibold d-block">{{ heb.nom_hebergement }}</span>
+                                <small class="text-muted d-block text-truncate">
+                                    {{ heb.adresse_hebergement }}
+                                </small>
+                                <div class="mt-1">
+                                    <span class="badge {% if places_restantes <= 0 %}bg-danger{% elif places_restantes < 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                        {% if heb.capacite_max is not none %}
+                                            {{ places_restantes }} place(s) restante(s) / Max : {{ heb.capacite_max }}
+                                        {% else %}
+                                            Capacité illimitée
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="statut-texte small text-muted mt-1"></div>
+                            </div>
+                            <div class="col-5 text-end action-zone">
+                                <form action="{{ url_for('organisateur.attribuerHebergementGroupe') }}" method="POST" class="form-ajouter m-0">
+                                    <input type="hidden" name="id_groupe" class="input-groupe-id" value="{{ groupe_selectionne_id }}">
+                                    <input type="hidden" name="id_hebergement" value="{{ heb.id_hebergement }}">
+                                    <button type="submit" class="btn btn-sm btn-dark w-100 btn-action-ajout" {% if not groupes %}disabled{% endif %}>
+                                        <i class="bi bi-plus-circle me-1"></i> Attribuer
+                                    </button>
+                                </form>
+
+                                <form action="{{ url_for('organisateur.retirerHebergementGroupe') }}" method="POST" class="form-retirer m-0">
+                                    <input type="hidden" name="id_groupe" class="input-groupe-id" value="{{ groupe_selectionne_id }}">
+                                    <input type="hidden" name="id_hebergement" value="{{ heb.id_hebergement }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                        <i class="bi bi-trash me-1"></i> Retirer
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun hébergement enregistré.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const dataContainer = document.getElementById("app-data");
+    const liensExistants = new Set(dataContainer ? JSON.parse(dataContainer.dataset.liens) : []);
+    let groupeActifId = "{{ groupe_selectionne_id or '' }}";
+
+    const btnsGroupes = document.querySelectorAll(".groupe-btn");
+    const itemsHebergements = document.querySelectorAll(".hebergement-item");
+    const badgeGroupeActif = document.getElementById("badge-groupe-actif");
+    const searchGroupe = document.getElementById("search-groupe");
+    const searchHebergement = document.getElementById("search-hebergement");
+
+    function getMembresGroupeActif() {
+        const btnActif = document.querySelector(`.groupe-btn[data-id="${groupeActifId}"]`);
+        if (!btnActif) return 1;
+        return parseInt(btnActif.dataset.membres) || 1;
+    }
+
+    function actualiserBoutonsHebergements() {
+        if (!groupeActifId) return;
+        const membresCourants = getMembresGroupeActif();
+
+        itemsHebergements.forEach(item => {
+            const idHeb = item.dataset.id.trim();
+            const cle = `${groupeActifId}_${idHeb}`;
+            const estAttribue = liensExistants.has(cle);
+
+            const formAjouter = item.querySelector(".form-ajouter");
+            const formRetirer = item.querySelector(".form-retirer");
+            const statutTexte = item.querySelector(".statut-texte");
+            const btnAjout = item.querySelector(".btn-action-ajout");
+
+            item.querySelectorAll(".input-groupe-id").forEach(input => {
+                input.value = groupeActifId;
+            });
+
+            if (estAttribue) {
+                formAjouter.classList.add("d-none");
+                formRetirer.classList.remove("d-none");
+                statutTexte.textContent = "✓ Actuellement affecté à ce groupe";
+                statutTexte.className = "statut-texte small text-success fw-bold mt-1";
+                item.classList.add("bg-light", "border-success");
+            } else {
+                formRetirer.classList.add("d-none");
+                formAjouter.classList.remove("d-none");
+                item.classList.remove("bg-light", "border-success");
+
+                // Vérification de la capacité pour le groupe sélectionné
+                const placesRestantesNum = parseInt(item.dataset.placesRestantes) || 0;
+                if (placesRestantesNum < membresCourants) {
+                    statutTexte.textContent = `⚠️ Places insuffisantes (${membresCourants} membres requis)`;
+                    statutTexte.className = "statut-texte small text-danger fw-semibold mt-1";
+                    btnAjout.classList.add("disabled", "btn-secondary");
+                    btnAjout.classList.remove("btn-dark");
+                    btnAjout.style.pointerEvents = "none";
+                } else {
+                    statutTexte.textContent = "Disponible";
+                    statutTexte.className = "statut-texte small text-muted mt-1";
+                    btnAjout.classList.remove("disabled", "btn-secondary");
+                    btnAjout.classList.add("btn-dark");
+                    btnAjout.style.pointerEvents = "";
+                }
+            }
+        });
+    }
+
+    btnsGroupes.forEach(btn => {
+        btn.addEventListener("click", function() {
+            btnsGroupes.forEach(b => {
+                b.classList.remove("active", "bg-dark", "border-dark", "text-white");
+                const sub = b.querySelector("small");
+                if (sub) {
+                    sub.classList.remove("text-light");
+                    sub.classList.add("text-muted");
+                }
+            });
+
+            this.classList.add("active", "bg-dark", "border-dark", "text-white");
+            const subActif = this.querySelector("small");
+            if (subActif) {
+                subActif.classList.remove("text-muted");
+                subActif.classList.add("text-light");
+            }
+
+            groupeActifId = this.dataset.id;
+            if (badgeGroupeActif) {
+                badgeGroupeActif.textContent = this.dataset.nom;
+            }
+
+            actualiserBoutonsHebergements();
+        });
+    });
+
+    if (searchGroupe) {
+        searchGroupe.addEventListener("input", function() {
+            const filtre = this.value.toLowerCase().trim();
+            btnsGroupes.forEach(btn => {
+                const nom = btn.dataset.nom.toLowerCase();
+                btn.style.display = nom.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    if (searchHebergement) {
+        searchHebergement.addEventListener("input", function() {
+            const filtre = this.value.toLowerCase().trim();
+            itemsHebergements.forEach(item => {
+                const texte = item.dataset.recherche;
+                item.style.display = texte.includes(filtre) ? "" : "none";
+            });
+        });
+    }
+
+    actualiserBoutonsHebergements();
+});
+</script>
+{% endblock %}
