@@ -2,15 +2,8 @@
 {% block content %}
     <div class="container py-5" style="padding-top: 60px;">
         <div class="col-lg-12 mb-5 pb-3 border-bottom">
-            <h1 class="text-center fw-bold" style="font-size: 50px;">Mes Favoris & Recommandations</h1>
-            <div class="text-center mt-3">
-                <a href="{{ url_for('client.preferences_styles') }}" class="btn btn-outline-primary">
-                    <i class="fas fa-music"></i> Configurer mes styles musicaux
-                </a>
-            </div>
+            <h1 class="text-center fw-bold" style="font-size: 50px;">Mes Favoris</h1>
         </div>
-
-        <h2 class="fs-3 mb-4">Mes Favoris</h2>
         {% if groupesFav|length == 0 %}
             <div class="alert alert-warning mb-5" role="alert">
                 Vous n'avez pas encore de favoris, ajoutez-en depuis la liste des artistes <a href="{{ url_for('accueil.Accueilartistes') }}">ici</a>.
@@ -29,7 +22,7 @@
                                     </button>
                                 </form>
                                 <p class="card-text text-muted small mb-2">{{ groupeFav.description_groupe }}</p>
-                                <a href="{{ url_for('fav.details_groupe', id_groupe=groupeFav.id_groupe) }}" class="btn btn-sm btn-info text-white">Détails du groupe</a>
+                                <a href="{{ url_for('accueil.detail_groupe', id_groupe=groupeFav.id_groupe) }}" class="btn btn-sm btn-info text-white">Détails du groupe</a>
                             </div>
                         </div>
                     </div>
@@ -37,44 +30,6 @@
             </div>
         {% endif %}
 
-        <h2 class="fs-3 mb-4 text-primary">Groupes que vous aimerez peut-être</h2>
-        <div class="row g-4">
-            {% for groupe in groupes_recommandes[:6] %}
-                <div class="col-12 col-md-4">
-                    <div class="card h-100 shadow-sm border-0 rounded-3 bg-light">
-                        <img src="{{ groupe.photos_groupe }}" class="card-img-top rounded-top-3" style="height: 150px; object-fit: cover;" alt="...">
-                        <div class="card-body">
-                            <h5 class="card-title fw-semibold">{{ groupe.nom_groupe }}</h5>
-                            <p class="card-text text-secondary small">{{ groupe.description_groupe }}</p>
-                            {% if current_user.is_authenticated %}
-                                <form action="{{ url_for('accueil.selection_favori', id_groupe=groupe.id_groupe) }}" method="post" class="mt-2">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning">
-                                        <i class="fas fa-star"></i> Ajouter aux favoris
-                                    </button>
-                                </form>
-                                <form action="{{ url_for('fav.dislike_groupe', id_groupe=groupe.id_groupe) }}" method="post" class="mt-2">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                        <i class="fas fa-thumbs-down"></i>
-                                        {% if groupe.id_groupe in groupes_dislikes %}
-                                            Annuler le dislike
-                                        {% else %}
-                                            Je n'aime pas
-                                        {% endif %}
-                                    </button>
-                                </form>
-                            {% endif %}
-                            <a href="{{ url_for('fav.details_groupe', id_groupe=groupe.id_groupe) }}" class="btn btn-sm btn-info text-white mt-2">
-                                Détails du groupe
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            {% else %}
-                <div class="col-12">
-                    <p class="text-muted small">Aucune nouvelle recommandation pour le moment. Pensez à renseigner vos préférences de styles musicaux !</p>
-                </div>
-            {% endfor %}
-        </div>
     </div>
 </main>
 {% endblock %}
