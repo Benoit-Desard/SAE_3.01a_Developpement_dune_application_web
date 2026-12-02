@@ -5,17 +5,6 @@ from ..models import Enregistrer_favoris, Groupe
 from ..recommandation import invalider_cache_recommandations
 from . import favoris_bp
 
-@favoris_bp.route('/groupe/<int:id_groupe>/')
-def details_groupe(id_groupe):
-    groupe = db.session.get(Groupe, id_groupe)
-    if groupe is None:
-        abort(404)
-    return render_template(
-        "details_groupe.html",
-        title=groupe.nom_groupe,
-        groupe=groupe
-    )
-
 @favoris_bp.route('/favoris/')
 @login_required
 def favoris_client():
