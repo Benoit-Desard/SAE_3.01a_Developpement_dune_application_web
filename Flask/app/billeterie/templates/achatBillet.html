@@ -19,26 +19,18 @@
                         </div>
                     <div class="col-lg-2"></div>
                     <div class="col-lg-6">
-                        <p>Il reste {{ stock_disponible }} billets disponibles pour ce festival.</p>
+                        <p>Il reste {{ festival.nb_billet_max }} billets encore disponibles pour ce festival</p>
                         <p>Les groupes participants à ce festival sont :</p>
                         {% for groupe in groupes %}
                             <p>- {{ groupe.nom_groupe }}</p>
                         {% endfor %}
-                            {% if current_user.is_authenticated %}
-                                <p>Vous en possédez {{ billets_possedes }} sur {{ max_billets }} maximum ; vous pouvez en acheter {{ max_achat }} au plus.</p>
-                                <form method="POST" action="{{ url_for('billeterie.achatEnCours', festival_id=festival.id_festival) }}">
-                                    <div style="margin-bottom: 10px;">
-                                        <label for="nbBillets" class="form-label" style="margin-bottom: 10px;">Quantité de billets :</label>
-                                        <input type="number" class="form-control" id="nbBillets" name="nbBillets" min="1" max="{{ max_achat }}" required {% if max_achat == 0 %}disabled{% endif %}>
-                                    </div>
-                                    <button type="submit" class="btn btn-primary" {% if max_achat == 0 %}disabled{% endif %}>Acheter</button>
-                                </form>
-                            {% else %}
-                                <div class="alert alert-warning" role="alert">
-                                    Connectez-vous pour acheter des billets.
-                                    <a href="{{ url_for('auth.connexion') }}">Me connecter</a>
-                                </div>
-                            {% endif %}
+                        <form method="POST" action="{{ url_for('billeterie.achatEnCours', festival_id=festival.id_festival) }}">
+                            <div style="margin-bottom: 10px;">
+                                <label for="nbBillets" class="form-label" style="margin-bottom: 10px;">Quantité de billets :</label>
+                                <input type="number" class="form-control" id="nbBillets" name="nbBillets" min="1" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Acheter</button>
+                        </form>
                         {% with messages = get_flashed_messages(with_categories=true) %}
                             {% for category, message in messages %}
                                 {% set style = 'alert-success' if category == 'validé' else 'alert-danger' %}
