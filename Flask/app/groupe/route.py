@@ -3,14 +3,13 @@ from flask_login import current_user, login_required
 
 from ..app import db
 from ..models import (
+    Affectation_Hebergement,
     Appartenir,
     Evenement,
     Gerer,
     Groupe,
-    Hebergement,
     Membre,
     Se_produire,
-    habiter,
 )
 from . import groupe_bp
 
@@ -24,17 +23,16 @@ def get_groupe():
     ).scalars().all()
 
 
-def get_hebergements(groupes):
-    """Renvoie les hébergements associés aux groupes fournis."""
+def get_affectations_hebergement(groupes):
+    """Renvoie les affectations journalières des groupes fournis."""
     id_groupes = [groupe.id_groupe for groupe in groupes]
     if not id_groupes:
         return []
 
     return db.session.execute(
-        db.select(Hebergement)
-        .join(habiter, habiter.id_hebergement == Hebergement.id_hebergement)
-        .where(habiter.id_groupe.in_(id_groupes))
-        .distinct()
+        db.select(Affectation_Hebergement)
+        .where(Affectation_Hebergement.id_groupe.in_(id_groupes))
+        .order_by(Affectation_Hebergement.date_hebergement)
     ).scalars().all()
 
 
@@ -79,7 +77,7 @@ def groupe_hebergement():
     return render_template(
         "hebergement.html",
         title="Mes hébergements",
-        hebergements=get_hebergements(groupes),
+        affectations=get_affectations_hebergement(groupes),
     )
 
 

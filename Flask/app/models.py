@@ -19,6 +19,11 @@ class Groupe(Base):
     lien_videos_grp = Column(Text)
     appartenances = relationship("Appartenir", back_populates="groupe")
     habiter = relationship("habiter", back_populates="groupe")
+    affectations_hebergement = relationship(
+        "Affectation_Hebergement",
+        back_populates="groupe",
+        cascade="all, delete-orphan",
+    )
     participer = relationship("Participer", back_populates="groupe")
     se_produire = relationship("Se_produire", back_populates="groupe")
     enregistrer_favoris = relationship("Enregistrer_favoris", back_populates="groupe")
@@ -76,6 +81,11 @@ class Hebergement(Base):
     adresse_hebergement = Column(Text)
     capacite_max = Column(Integer)
     habiter = relationship("habiter", back_populates="hebergement", cascade="all, delete-orphan")
+    affectations = relationship(
+        "Affectation_Hebergement",
+        back_populates="hebergement",
+        cascade="all, delete-orphan",
+    )
 
     def __init__(self, id_hebergement, nom_hebergement, adresse_hebergement, capacite_max):
         self.id_hebergement = id_hebergement
@@ -99,6 +109,26 @@ class habiter(Base):
 
     def __str__(self):
         return f"habiter: {self.id_groupe} - {self.id_hebergement}"
+
+class Affectation_Hebergement(Base):
+    __tablename__ = 'Affectation_Hebergement'
+    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
+    date_hebergement = Column(Date, primary_key=True)
+    id_hebergement = Column(Integer, ForeignKey('Hebergement.id_hebergement'), nullable=False)
+
+    groupe = relationship("Groupe", back_populates="affectations_hebergement")
+    hebergement = relationship("Hebergement", back_populates="affectations")
+
+    def __init__(self, id_groupe, id_hebergement, date_hebergement):
+        self.id_groupe = id_groupe
+        self.id_hebergement = id_hebergement
+        self.date_hebergement = date_hebergement
+
+    def __str__(self):
+        return (
+            f"Affectation_Hebergement: {self.id_groupe} - "
+            f"{self.id_hebergement} - {self.date_hebergement}"
+        )
 
 class Festival(Base):
     __tablename__ = 'Festival'
