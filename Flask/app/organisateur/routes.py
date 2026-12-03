@@ -55,7 +55,11 @@ def festivalLePlusRecent(festival):
     Returns:
         tuple: Un tuple contenant la date de début, la date de fin et l'ID du festival, utilisé pour le tri.
     """
-    return ( festival.date_debut_festival, festival.date_fin_festival, festival.id_festival)
+    return (
+        festival.date_debut_festival or date.min,
+        festival.date_fin_festival or date.min,
+        festival.id_festival,
+    )
 
 def getFestivalsOrganisateur():
     """
