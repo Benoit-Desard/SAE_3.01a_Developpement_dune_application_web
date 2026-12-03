@@ -35,7 +35,7 @@
     }
     .planning-hours-col {
         position: relative;
-        height: 1152px;
+        height: 960px;
         background: #f8f9fa;
         border-right: 1px solid #dee2e6;
     }
@@ -50,7 +50,7 @@
     }
     .planning-day-col {
         position: relative;
-        height: 1152px;
+        height: 960px;
         border-right: 1px solid #e9ecef;
         background-image: repeating-linear-gradient(
             to bottom,
@@ -112,7 +112,7 @@
                     {% endif %}
                     —
                 {% endif %}
-                Glissez un événement verticalement sur sa journée pour ajuster l'heure (cliquez sur <em>Modifier</em> pour changer de jour).
+                Les événements sont programmés de 08:00 à 04:00 le lendemain. Glissez-les verticalement pour ajuster l'heure (cliquez sur <em>Modifier</em> pour changer de jour).
             </p>
         </div>
 
@@ -179,11 +179,15 @@ document.addEventListener("DOMContentLoaded", function() {
     const PAS_MIN = 15;
 
     if (hoursCol) {
-        for (let h = 0; h < 24; h++) {
+        for (let h = 0; h <= 20; h++) {
             const label = document.createElement("div");
             label.className = "hour-label";
             label.style.top = `${h * PX_PAR_HEURE}px`;
-            label.textContent = `${String(h).padStart(2, "0")}:00`;
+            const heure = (8 + h) % 24;
+            label.textContent = `${String(heure).padStart(2, "0")}:00${8 + h >= 24 ? " (+1)" : ""}`;
+            if (h === 20) {
+                label.style.transform = "translateY(-100%)";
+            }
             hoursCol.appendChild(label);
         }
     }
@@ -205,19 +209,25 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function formatMinutes(totalMin) {
-        const h = String(Math.floor(totalMin / 60)).padStart(2, "0");
+        const h = String((8 + Math.floor(totalMin / 60)) % 24).padStart(2, "0");
         const m = String(totalMin % 60).padStart(2, "0");
         return `${h}:${m}`;
     }
 
+    function minutesAbsolues(dateIso, minutes) {
+        const [annee, mois, jour] = dateIso.split("-").map(Number);
+        return Date.UTC(annee, mois - 1, jour) / 60000 + (8 * 60) + minutes;
+    }
+
     function detecterConflitClient(evActif, nouveauDebutMin) {
-        const finActif = nouveauDebutMin + evActif.duree_min;
+        const debutActif = minutesAbsolues(evActif.date_iso, nouveauDebutMin);
+        const finActif = debutActif + evActif.duree_min;
         for (const autre of EVENEMENTS) {
             if (autre.id_evenement === evActif.id_evenement) continue;
-            if (autre.date_iso !== evActif.date_iso) continue;
 
-            const finAutre = autre.heure_debut_min + autre.duree_min;
-            const chevauche = (nouveauDebutMin < finAutre) && (finActif > autre.heure_debut_min);
+            const debutAutre = minutesAbsolues(autre.date_iso, autre.heure_debut_min);
+            const finAutre = debutAutre + autre.duree_min;
+            const chevauche = (debutActif < finAutre) && (finActif > debutAutre);
             if (!chevauche) continue;
 
             if (evActif.id_lieu && autre.id_lieu && evActif.id_lieu === autre.id_lieu) {
@@ -277,7 +287,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 function onMouseMove(moveEvent) {
                     const deltaY = moveEvent.clientY - startY;
                     const deltaMin = Math.round((deltaY / PX_PAR_MIN) / PAS_MIN) * PAS_MIN;
-                    const maxDebut = (24 * 60) - ev.duree_min;
+                    const maxDebut = (20 * 60) - ev.duree_min;
                     debutCourantMin = Math.max(0, Math.min(maxDebut, debutInitialMin + deltaMin));
 
                     bloc.style.top = `${debutCourantMin * PX_PAR_MIN}px`;
@@ -316,6 +326,7 @@ document.addEventListener("DOMContentLoaded", function() {
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
                                 id_evenement: ev.id_evenement,
+                                date_iso: ev.date_iso,
                                 minutes_debut: debutCourantMin
                             })
                         });

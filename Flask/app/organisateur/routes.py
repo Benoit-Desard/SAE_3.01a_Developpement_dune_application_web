@@ -2,8 +2,10 @@ from datetime import datetime, time, date, timedelta
 from decimal import Decimal, InvalidOperation
 from flask import render_template, redirect, url_for, flash, request, session, jsonify
 from flask_login import current_user, logout_user
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from . import organisateur_bp
 from app.models import *
+from app.recommandation import invalider_cache_recommandations, invalider_tous_caches_recommandations
 
 
 def viderPopUpMsg():
@@ -132,6 +134,26 @@ def dureeEnMinutes(tps):
         return 60
     return tps.hour * 60 + tps.minute
 
+def dateEtMinutesPlanning(debut):
+    datePlanning = debut.date()
+    if debut.hour < 4:
+        datePlanning -= timedelta(days=1)
+    debutJournee = datetime.combine(datePlanning, time(8, 0))
+    minutesDepuisDebut = int((debut - debutJournee).total_seconds() // 60)
+    return datePlanning, minutesDepuisDebut
+
+def evenementDansPlageHoraire(debut, duree, festival):
+    if debut is None:
+        return True
+    datePlanning, minutesDepuisDebut = dateEtMinutesPlanning(debut)
+    if minutesDepuisDebut < 0 or minutesDepuisDebut + dureeEnMinutes(duree) > 20 * 60:
+        return False
+    if festival.date_debut_festival and datePlanning < festival.date_debut_festival:
+        return False
+    if festival.date_fin_festival and datePlanning > festival.date_fin_festival:
+        return False
+    return True
+
 def plageTotaleEvenement(even, debut=None):
     """
     Calcule la plage horaire totale d'un événement, en tenant compte du montage et du démontage.
@@ -141,13 +163,15 @@ def plageTotaleEvenement(even, debut=None):
 
     Args:
         even (Evenement): Un événement.
+        debut (datetime, optional): Heure de début à utiliser à la place de celle enregistrée.
 
     Returns:
         tuple: Un tuple contenant :
             - `datetime`: Date et heure de début totale (avant montage).
             - `datetime`: Date et heure de fin totale (après démontage).
     """
-    debut = debut or even.date_debut_evenement
+    if debut is None:
+        debut = even.date_debut_evenement
     dureeMin = dureeEnMinutes(even.duree)
     fin = debut + timedelta(minutes=dureeMin)
     maxMontage = 0
@@ -227,6 +251,9 @@ def ajouterHebergement():
         if not nom or not adresse or capacite is None:
             flash("Tous les champs sont obligatoires.", "danger")
             return render_template( "orgaAjoutHebergement.html", festival_actif=festivalActif, nom_saisi=nom, adresse_saisie=adresse, capacite_saisie=capacite)
+        if capacite < 1:
+            flash("La capacité doit être au moins égale à une place.", "danger")
+            return render_template("orgaAjoutHebergement.html", festival_actif=festivalActif, nom_saisi=nom, adresse_saisie=adresse, capacite_saisie=capacite)
         try:
             nouveau = Hebergement(id_hebergement=None, nom_hebergement=nom, adresse_hebergement=adresse, capacite_max=capacite)
             db.session.add(nouveau)
@@ -255,6 +282,42 @@ def modifierHebergement(id_hebergement):
         if not nom or not adresse or capacite is None:
             flash("Tous les champs sont obligatoires.", "danger")
             return render_template("orgaModifHebergement.html", festival_actif=festivalActif, hebergement=hebergement)
+        if capacite < 1:
+            flash("La capacité doit être au moins égale à une place.", "danger")
+            return render_template("orgaModifHebergement.html", festival_actif=festivalActif, hebergement=hebergement)
+
+        placesParJour = {}
+        affectations = db.session.execute(
+            db.select(Affectation_Hebergement).where(
+                Affectation_Hebergement.id_hebergement == id_hebergement
+            )
+        ).scalars().all()
+        for affectation in affectations:
+            if affectation.groupe:
+                placesParJour[affectation.date_hebergement] = (
+                    placesParJour.get(affectation.date_hebergement, 0)
+                    + max(len(affectation.groupe.appartenances), 1)
+                )
+        jourEnSurcharge = next(
+            (
+                (jour, places)
+                for jour, places in placesParJour.items()
+                if places > capacite
+            ),
+            None,
+        )
+        if jourEnSurcharge:
+            jour, places = jourEnSurcharge
+            flash(
+                f"Cette capacité est inférieure aux {places} place(s) déjà attribuées "
+                f"le {jour.strftime('%d/%m/%Y')}.",
+                "danger",
+            )
+            return render_template(
+                "orgaModifHebergement.html",
+                festival_actif=festivalActif,
+                hebergement=hebergement,
+            )
         try:
             hebergement.nom_hebergement = nom
             hebergement.adresse_hebergement = adresse
@@ -322,6 +385,7 @@ def supprimerBillet(id_billet):
     billet = db.session.get(Billet, id_billet)
     if billet and billet.id_festival == festivalActif.id_festival:
         try:
+            invalider_cache_recommandations(billet.email_user)
             db.session.delete(billet)
             db.session.commit()
             flash("Le billet a bien été supprimé.", "success")
@@ -361,11 +425,15 @@ def ajouterEvenement():
         if not nom:
             flash("Le nom de l'événement est obligatoire.", "danger")
             return render_template("orgaAjoutEvenement.html", festival_actif=festivalActif, nom_saisi=nom, lieux=lieux)
+        if not evenementDansPlageHoraire(dateDebut, duree, festivalActif):
+            flash("L'événement doit se dérouler entre 08:00 et 04:00 le lendemain, et finir au plus tard à 04:00.", "danger")
+            return render_template("orgaAjoutEvenement.html", festival_actif=festivalActif, nom_saisi=nom, lieux=lieux)
         try:
             nouveau = Evenement( id_evenement=None, nom_evenement=nom, date_debut_evenement=dateDebut, duree=duree, est_gratuit=estGratuit, necessite_preinscription=necessitePreinscription, est_public=estPublic, id_lieu=idLieu if idLieu else None)
             db.session.add(nouveau)
             db.session.flush()
             db.session.add(Se_derouler(id_evenement=nouveau.id_evenement, id_festival=festivalActif.id_festival))
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a bien été ajouté.", "success")
             return redirect(url_for('organisateur.evenements'))
@@ -394,6 +462,15 @@ def modifierEvenement(id_evenement):
         if not nom:
             flash("Le nom de l'événement est obligatoire.", "danger")
             return render_template("orgaModifEvenement.html", festival_actif=festivalActif, evenement=evenement, lieux=lieux)
+        debutCible = dateDebut or evenement.date_debut_evenement
+        dureeCible = duree or evenement.duree
+        horaireModifie = (
+            dateDebut != evenement.date_debut_evenement
+            or duree != evenement.duree
+        )
+        if horaireModifie and not evenementDansPlageHoraire(debutCible, dureeCible, festivalActif):
+            flash("L'événement doit se dérouler entre 08:00 et 04:00 le lendemain, et finir au plus tard à 04:00.", "danger")
+            return render_template("orgaModifEvenement.html", festival_actif=festivalActif, evenement=evenement, lieux=lieux)
         try:
             evenement.nom_evenement = nom
             if dateDebut:
@@ -404,6 +481,7 @@ def modifierEvenement(id_evenement):
             evenement.est_gratuit = bool(request.form.get('est_gratuit'))
             evenement.necessite_preinscription = bool(request.form.get('necessite_preinscription'))
             evenement.est_public = bool(request.form.get('est_public'))
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a bien été modifié.", "success")
             return redirect(url_for('organisateur.evenements'))
@@ -423,6 +501,7 @@ def supprimerEvenement(id_evenement):
         try:
             db.session.delete(lienFestival)
             db.session.delete(evenement)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a bien été supprimé.", "success")
         except Exception:
@@ -483,6 +562,7 @@ def supprimerGroupe(id_groupe):
     if groupe and lienPart:
         try:
             db.session.delete(lienPart)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("Le groupe a bien été retiré de ce festival.", "success")
         except Exception:
@@ -544,9 +624,10 @@ def planning():
         debut = ev.date_debut_evenement
         dureeMin = dureeEnMinutes(ev.duree)
         fin = debut + timedelta(minutes=dureeMin)
+        datePlanning, minutesPlanning = dateEtMinutesPlanning(debut)
         groupesIds = [sp.id_groupe for sp in ev.se_produire]
         groupesNoms = [sp.groupe.nom_groupe for sp in ev.se_produire if sp.groupe]
-        evenementsPlanning.append({ "id_evenement": ev.id_evenement, "nom_evenement": ev.nom_evenement, "date_iso": debut.date().isoformat(), "heure_debut_min": debut.hour * 60 + debut.minute, "duree_min": dureeMin, "heure_texte": f"{debut.strftime('%H:%M')} - {fin.strftime('%H:%M')}", "id_lieu": ev.id_lieu, "nom_lieu": ev.lieu.nom_lieu if ev.lieu else "Lieu non défini", "groupes_ids": groupesIds, "groupes_noms": ", ".join(groupesNoms), "url_modif": url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement)})
+        evenementsPlanning.append({ "id_evenement": ev.id_evenement, "nom_evenement": ev.nom_evenement, "date_iso": datePlanning.isoformat(), "heure_debut_min": minutesPlanning, "duree_min": dureeMin, "heure_texte": f"{debut.strftime('%H:%M')} - {fin.strftime('%H:%M')}", "id_lieu": ev.id_lieu, "nom_lieu": ev.lieu.nom_lieu if ev.lieu else "Lieu non défini", "groupes_ids": groupesIds, "groupes_noms": ", ".join(groupesNoms), "url_modif": url_for('organisateur.modifierEvenement', id_evenement=ev.id_evenement)})
     return render_template( "planning.html", title="Administration du planning", festival_actif=festivalActif, jours_semaine=joursSemaine, semaine_prec=semainePrec, semaine_suiv=semaineSuiv, peut_reculer=peutReculer, peut_avancer=peutAvancer, evenements_planning=evenementsPlanning)
 
 @organisateur_bp.route('/organisateur/planning/deplacer/', methods=['POST'])
@@ -557,22 +638,26 @@ def deplacerEvenementPlanning():
     data = request.get_json(silent=True) or {}
     idEv = data.get('id_evenement')
     minutesDebut = data.get('minutes_debut')
-    if idEv is None or minutesDebut is None:
+    datePlanningStr = data.get('date_iso')
+    if idEv is None or minutesDebut is None or not datePlanningStr:
         return jsonify({"ok": False, "message": "Données manquantes."}), 400
     ev = db.session.get(Evenement, int(idEv))
     lienFestival = db.session.get(Se_derouler, (int(idEv), festivalActif.id_festival)) if ev else None
     if not ev or not lienFestival or not ev.date_debut_evenement:
         return jsonify({"ok": False, "message": "Événement introuvable pour ce festival."}), 404
-    minutesDebut = int(minutesDebut)
+    try:
+        minutesDebut = int(minutesDebut)
+        jourFixe = date.fromisoformat(datePlanningStr)
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "message": "Date ou heure invalide."}), 400
     dureeMin = dureeEnMinutes(ev.duree)
-    if minutesDebut < 0 or (minutesDebut + dureeMin) > 24 * 60:
-        return jsonify({"ok": False, "message": "L'événement dépasse les limites de la journée (00:00 - 24:00)."}), 400
-    jourFixe = ev.date_debut_evenement.date()
+    if minutesDebut < 0 or (minutesDebut + dureeMin) > 20 * 60:
+        return jsonify({"ok": False, "message": "L'événement doit se dérouler entre 08:00 et 04:00 le lendemain, et finir au plus tard à 04:00."}), 400
     if festivalActif.date_debut_festival and jourFixe < festivalActif.date_debut_festival:
         return jsonify({"ok": False, "message": "Date antérieure au début du festival."}), 400
     if festivalActif.date_fin_festival and jourFixe > festivalActif.date_fin_festival:
         return jsonify({"ok": False, "message": "Date postérieure à la fin du festival."}), 400
-    nouveauDebut = datetime.combine(jourFixe, time(minutesDebut // 60, minutesDebut % 60))
+    nouveauDebut = datetime.combine(jourFixe, time(8, 0)) + timedelta(minutes=minutesDebut)
     nouvelleFin = nouveauDebut + timedelta(minutes=dureeMin)
     debutBloc, finBloc = plageTotaleEvenement(ev, nouveauDebut)
     groupesEv = {sp.id_groupe for sp in ev.se_produire}
@@ -591,6 +676,7 @@ def deplacerEvenementPlanning():
             return jsonify({ "ok": False, "message": f"Empiètement interdit : un groupe joue déjà dans « {autre.nom_evenement} » sur ce créneau."}), 409
     try:
         ev.date_debut_evenement = nouveauDebut
+        invalider_tous_caches_recommandations()
         db.session.commit()
         return jsonify({ "ok": True, "heure_texte": f"{nouveauDebut.strftime('%H:%M')} - {nouvelleFin.strftime('%H:%M')}", "minutes_debut": minutesDebut})
     except Exception:
@@ -675,18 +761,79 @@ def attribuerHebergementPage():
     _, festivalActif, reponseBlocage = recupFestActif()
     if reponseBlocage:
         return reponseBlocage
+
+    dateStr = request.args.get('date', '').strip()
+    if dateStr:
+        try:
+            dateSelectionnee = date.fromisoformat(dateStr)
+        except ValueError:
+            flash("La date sélectionnée est invalide.", "warning")
+            dateSelectionnee = festivalActif.date_debut_festival or date.today()
+    else:
+        dateSelectionnee = festivalActif.date_debut_festival or date.today()
+
+    if (
+        festivalActif.date_debut_festival
+        and dateSelectionnee < festivalActif.date_debut_festival
+    ) or (
+        festivalActif.date_fin_festival
+        and dateSelectionnee > festivalActif.date_fin_festival
+    ):
+        flash("La date doit être comprise dans la période du festival.", "warning")
+        dateSelectionnee = festivalActif.date_debut_festival or date.today()
+
     reqGroupes = (db.select(Groupe).join(Participer, Participer.id_groupe == Groupe.id_groupe).filter(Participer.id_festival == festivalActif.id_festival))
     groupes = db.session.execute(reqGroupes).scalars().all()
     hebergements = db.session.execute(db.select(Hebergement)).scalars().all()
 
-    liens = db.session.execute(db.select(habiter)).scalars().all()
-    liensExistants = [f"{l.id_groupe}_{l.id_hebergement}" for l in liens]
+    affectations = db.session.execute(
+        db.select(Affectation_Hebergement).where(
+            Affectation_Hebergement.date_hebergement == dateSelectionnee
+        )
+    ).scalars().all()
+    affectationsParGroupe = {
+        str(affectation.id_groupe): {
+            "id_hebergement": affectation.id_hebergement,
+            "nom_hebergement": affectation.hebergement.nom_hebergement,
+        }
+        for affectation in affectations
+    }
+
+    placesOccupees = {}
+    for affectation in affectations:
+        groupeAffecte = affectation.groupe
+        if groupeAffecte:
+            nbMembres = max(len(groupeAffecte.appartenances), 1)
+            placesOccupees[affectation.id_hebergement] = (
+                placesOccupees.get(affectation.id_hebergement, 0) + nbMembres
+            )
+
+    anciennesAffectations = db.session.execute(
+        db.select(habiter).order_by(habiter.id_groupe, habiter.id_hebergement)
+    ).scalars().all()
+    anciensGroupesIds = sorted({str(lien.id_groupe) for lien in anciennesAffectations})
+    anciensHebergementsIds = sorted({
+        str(lien.id_hebergement) for lien in anciennesAffectations
+    })
 
     groupeSelId = request.args.get('id_groupe', type=int)
     if not groupeSelId and groupes:
         groupeSelId = groupes[0].id_groupe
 
-    return render_template("orgaAttribHebergement.html",title="Attribution des hébergements",festival_actif=festivalActif,groupes=groupes,hebergements=hebergements,liens_existants=liensExistants,groupe_selectionne_id=groupeSelId)
+    return render_template(
+        "orgaAttribHebergement.html",
+        title="Attribution des hébergements",
+        festival_actif=festivalActif,
+        groupes=groupes,
+        hebergements=hebergements,
+        affectations_par_groupe=affectationsParGroupe,
+        places_occupees=placesOccupees,
+        anciennes_affectations=anciennesAffectations,
+        anciens_groupes_ids=anciensGroupesIds,
+        anciens_hebergements_ids=anciensHebergementsIds,
+        date_selectionnee=dateSelectionnee,
+        groupe_selectionne_id=groupeSelId,
+    )
 
 @organisateur_bp.route('/organisateur/hebergements/attribuer/', methods=['POST'])
 def attribuerHebergementGroupe():
@@ -696,36 +843,143 @@ def attribuerHebergementGroupe():
 
     idGroupe = request.form.get('id_groupe', type=int)
     idHebergement = request.form.get('id_hebergement', type=int)
+    dateStr = request.form.get('date_hebergement', '').strip()
+    try:
+        dateHebergement = date.fromisoformat(dateStr)
+    except ValueError:
+        flash("Veuillez sélectionner une date d'hébergement valide.", "danger")
+        return redirect(url_for('organisateur.attribuerHebergementPage'))
 
     lienPart = db.session.get(Participer, (festivalActif.id_festival, idGroupe)) if idGroupe else None
-    hebergement = db.session.get(Hebergement, idHebergement) if idHebergement else None
+    hebergement = db.session.execute(
+        db.select(Hebergement)
+        .where(Hebergement.id_hebergement == idHebergement)
+        .with_for_update()
+    ).scalar_one_or_none() if idHebergement else None
     groupe = db.session.get(Groupe, idGroupe) if idGroupe else None
 
     if not lienPart or not hebergement or not groupe:
         flash("Groupe ou hébergement invalide pour ce festival.", "warning")
-        return redirect(url_for('organisateur.attribuerHebergementPage'))
+        return redirect(url_for(
+            'organisateur.attribuerHebergementPage',
+            id_groupe=idGroupe,
+            date=dateStr,
+        ))
 
-    existant = db.session.get(habiter, (idGroupe, idHebergement))
-    if not existant:
-        # Calcul du nombre de personnes déjà hébergées dans cet hébergement
-        nb_personnes_deja = sum(len(h.groupe.appartenances) for h in hebergement.habiter if h.groupe)
-        # Nombre de membres dans le nouveau groupe (on met un minimum de 1 si le groupe n'a pas encore de membres saisis)
-        nb_personnes_nouveau = max(len(groupe.appartenances), 1)
+    if (
+        festivalActif.date_debut_festival
+        and dateHebergement < festivalActif.date_debut_festival
+    ) or (
+        festivalActif.date_fin_festival
+        and dateHebergement > festivalActif.date_fin_festival
+    ):
+        flash("La date doit être comprise dans la période du festival.", "danger")
+        return redirect(url_for(
+            'organisateur.attribuerHebergementPage',
+            id_groupe=idGroupe,
+            date=dateStr,
+        ))
 
-        # Vérification de la capacité maximale
-        if hebergement.capacite_max is not None and (nb_personnes_deja + nb_personnes_nouveau > hebergement.capacite_max):
-            flash(f"Capacité insuffisante ! L'hébergement « {hebergement.nom_hebergement} » a une capacité max de {hebergement.capacite_max} (déjà {nb_personnes_deja} personnes logées, et le groupe compte {nb_personnes_nouveau} membres).", "danger")
-            return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+    ancienneAffectation = db.session.execute(
+        db.select(habiter).where(habiter.id_groupe == idGroupe)
+    ).scalars().first()
+    if ancienneAffectation:
+        flash(
+            "Ce groupe possède une ancienne affectation sans date. "
+            "Retirez-la avant de créer ses affectations journalières.",
+            "warning",
+        )
+        return redirect(url_for(
+            'organisateur.attribuerHebergementPage',
+            id_groupe=idGroupe,
+            date=dateStr,
+        ))
 
-        try:
-            db.session.add(habiter(id_groupe=idGroupe, id_hebergement=idHebergement))
-            db.session.commit()
-            flash("Hébergement attribué au groupe avec succès.", "success")
-        except Exception:
-            db.session.rollback()
-            flash("Erreur lors de l'attribution de l'hébergement.", "danger")
-            
-    return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+    ancienneOccupation = db.session.execute(
+        db.select(habiter).where(habiter.id_hebergement == idHebergement)
+    ).scalars().first()
+    if ancienneOccupation:
+        flash(
+            "Cet hébergement possède une ancienne affectation sans date. "
+            "Retirez-la avant de créer des affectations journalières.",
+            "warning",
+        )
+        return redirect(url_for(
+            'organisateur.attribuerHebergementPage',
+            id_groupe=idGroupe,
+            date=dateStr,
+        ))
+
+    existante = db.session.get(Affectation_Hebergement, (idGroupe, dateHebergement))
+    if existante:
+        flash(
+            f"Ce groupe est déjà affecté à « {existante.hebergement.nom_hebergement} » "
+            f"le {dateHebergement.strftime('%d/%m/%Y')}.",
+            "warning",
+        )
+        return redirect(url_for(
+            'organisateur.attribuerHebergementPage',
+            id_groupe=idGroupe,
+            date=dateStr,
+        ))
+
+    groupesAffectes = db.session.execute(
+        db.select(Groupe)
+        .join(
+            Affectation_Hebergement,
+            Affectation_Hebergement.id_groupe == Groupe.id_groupe,
+        )
+        .where(
+            Affectation_Hebergement.id_hebergement == idHebergement,
+            Affectation_Hebergement.date_hebergement == dateHebergement,
+        )
+    ).scalars().unique().all()
+    nbPersonnesDeja = sum(max(len(g.appartenances), 1) for g in groupesAffectes)
+    nbPersonnesNouveau = max(len(groupe.appartenances), 1)
+
+    if (
+        hebergement.capacite_max is not None
+        and nbPersonnesDeja + nbPersonnesNouveau > hebergement.capacite_max
+    ):
+        placesRestantes = max(hebergement.capacite_max - nbPersonnesDeja, 0)
+        flash(
+            f"Capacité insuffisante le {dateHebergement.strftime('%d/%m/%Y')} : "
+            f"« {hebergement.nom_hebergement} » dispose de {placesRestantes} place(s) "
+            f"et le groupe en demande {nbPersonnesNouveau}.",
+            "danger",
+        )
+        return redirect(url_for(
+            'organisateur.attribuerHebergementPage',
+            id_groupe=idGroupe,
+            date=dateStr,
+        ))
+
+    try:
+        db.session.add(
+            Affectation_Hebergement(
+                id_groupe=idGroupe,
+                id_hebergement=idHebergement,
+                date_hebergement=dateHebergement,
+            )
+        )
+        db.session.commit()
+        flash(
+            f"Hébergement attribué à « {groupe.nom_groupe} » "
+            f"pour le {dateHebergement.strftime('%d/%m/%Y')}.",
+            "success",
+        )
+    except IntegrityError:
+        db.session.rollback()
+        flash("Ce groupe possède déjà un hébergement pour cette date.", "warning")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Erreur lors de l'attribution de l'hébergement.", "danger")
+
+    return redirect(url_for(
+        'organisateur.attribuerHebergementPage',
+        id_groupe=idGroupe,
+        date=dateStr,
+    ))
 
 
 @organisateur_bp.route('/organisateur/hebergements/retirer/', methods=['POST'])
@@ -736,17 +990,47 @@ def retirerHebergementGroupe():
 
     idGroupe = request.form.get('id_groupe', type=int)
     idHebergement = request.form.get('id_hebergement', type=int)
-
-    lien = db.session.get(habiter, (idGroupe, idHebergement)) if (idGroupe and idHebergement) else None
+    dateStr = request.form.get('date_hebergement', '').strip()
+    if dateStr:
+        try:
+            dateHebergement = date.fromisoformat(dateStr)
+        except ValueError:
+            flash("La date d'hébergement est invalide.", "danger")
+            return redirect(url_for('organisateur.attribuerHebergementPage'))
+        lien = (
+            db.session.get(Affectation_Hebergement, (idGroupe, dateHebergement))
+            if idGroupe
+            else None
+        )
+        if lien and lien.id_hebergement != idHebergement:
+            lien = None
+    else:
+        lien = (
+            db.session.get(habiter, (idGroupe, idHebergement))
+            if idGroupe and idHebergement
+            else None
+        )
     if lien:
         try:
             db.session.delete(lien)
             db.session.commit()
-            flash("Hébergement retiré du groupe.", "success")
-        except Exception:
+            if dateStr:
+                flash(
+                    f"Hébergement retiré pour le {dateHebergement.strftime('%d/%m/%Y')}.",
+                    "success",
+                )
+            else:
+                flash("Ancienne affectation sans date retirée.", "success")
+        except SQLAlchemyError:
             db.session.rollback()
             flash("Impossible de retirer cet hébergement.", "danger")
-    return redirect(url_for('organisateur.attribuerHebergementPage', id_groupe=idGroupe))
+    else:
+        flash("Affectation introuvable.", "warning")
+    return redirect(url_for(
+        'organisateur.attribuerHebergementPage',
+        id_groupe=idGroupe,
+        date=dateStr or None,
+    ))
 
 @organisateur_bp.route('/organisateur/evenements/attribution/')
 def attribuerEvenementPage():
@@ -837,6 +1121,7 @@ def attribuerEvenementGroupe():
     try:
         nouvelleAttr = Se_produire( id_groupe=idGroupe, id_evenement=idEvenement, temps_montage=tempsMontage, temps_demontage=tempsDemontage)
         db.session.add(nouvelleAttr)
+        invalider_tous_caches_recommandations()
         db.session.commit()
         flash(f"Événement « {evenement.nom_evenement} » attribué à « {groupe.nom_groupe} ».", "success")
     except Exception:
@@ -859,6 +1144,7 @@ def retirerEvenementGroupe():
     if lien:
         try:
             db.session.delete(lien)
+            invalider_tous_caches_recommandations()
             db.session.commit()
             flash("L'événement a été retiré du groupe.", "success")
         except Exception:

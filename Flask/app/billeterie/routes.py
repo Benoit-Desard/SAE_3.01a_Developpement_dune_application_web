@@ -5,6 +5,8 @@ from ..app import db
 from ..models import Billet, Enregistrer_favoris, Festival, Groupe, Participer
 from . import billeterie_bp
 
+
+
 @billeterie_bp.route('/billeterie/')
 def billeterie():
     lesFestivals = db.session.execute(db.select(Festival)).scalars().all()
@@ -38,9 +40,7 @@ def achatEnCours(festival_id):
     festival.nb_billet_max -= nbBillets
     for i in range(nbBillets):
         db.session.add(Billet(None, festival_id, current_user.email_user))
-
     db.session.commit()
-
     flash(f'Achat de {nbBillets} billet(s) pour le festival "{festival.nom_festival}" réussi', 'validé')
     return redirect(url_for('billeterie.achat', festival_id=festival_id))
 
@@ -63,7 +63,6 @@ def supprimerBillet(festival_id):
         db.select(Billet)
         .filter_by(id_festival=festival_id, email_user=current_user.email_user)
     ).scalars().all()
-
     festival = db.session.execute(db.select(Festival).filter_by(id_festival=festival_id)).scalar_one_or_none()
 
     festival.nb_billet_max += request.form.get('nbBilletsASupr', type=int)

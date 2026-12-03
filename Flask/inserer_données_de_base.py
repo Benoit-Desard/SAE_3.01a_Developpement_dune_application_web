@@ -10,53 +10,192 @@ def inserer_groupe():
     with app.app_context():
         db.session.execute(delete(Groupe))
         db.session.commit()
-        if db.session.get(Groupe, 1) is not None:
-            print("Le groupe ElectroEVan (id=1) existe deja.")
-        else:
-            groupe = Groupe(1,"ElectroEVan","contact@electroevan.com",
-                        "Duo techno / IDM proposant un live hypnotique",
-                        "https://electro-news.eu/wp-content/uploads/2025/10/symphony-2.jpg",
-                        "https://instagram.com/electroEVan",
-                        "https://youtube.com/watch?v=live1")
-            db.session.add(groupe)
-            db.session.commit()
-            print("ElectroEVan dans la BD")
 
-        if db.session.get(Groupe, 2) is not None:
-                    print("Le groupe EsusBeats (id=2) existe deja.")
-        else:
-            groupeEsusBeats = Groupe(2,"EsusBeats","contact@esusbeats.com",
-                                             "Rappeur et producteur de musique urbaine",
-                                             "https://img.20mn.fr/7E_1TPkzR8mtEfXeYVpCyA/1444x920_groupe-rap-nimes-vso",
-                                             "https://instagram.com/esusbeats",
-                                             "https://youtube.com/watch?v=live2")
-            db.session.add(groupeEsusBeats)
-            db.session.commit()
-            print("EsusBeats dans la BD")
+        liste_groupes = [
+            Groupe(1, "ElectroEVan", "contact@electroevan.com",
+                   "Duo techno / IDM proposant un live hypnotique",
+                   "https://electro-news.eu/wp-content/uploads/2025/10/symphony-2.jpg",
+                   "https://instagram.com/electroEVan",
+                   "https://youtube.com/watch?v=live1"),
+            Groupe(2, "EsusBeats", "contact@esusbeats.com",
+                   "Rappeur et producteur de musique urbaine",
+                   "https://img.20mn.fr/7E_1TPkzR8mtEfXeYVpCyA/1444x920_groupe-rap-nimes-vso",
+                   "https://instagram.com/esusbeats",
+                   "https://youtube.com/watch?v=live2"),
+            Groupe(3, "CybeRaph", "contact@cyberaph.com",
+                   "Groupe de musique électronique",
+                   "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x10000:format=jpg/path/s1809a01220d23193/image/i3cdfd7f10400dc3f/version/1775048283/performer-transformers-d%C3%A9ambule-dans-votre-ville-pour-votre-fete-communale-braderie-brocante-foire-salon-robot-fete-foraine-tourn%C3%A9e-promotionelle.jpg",
+                   "https://instagram.com/cyberaph",
+                   "https://youtube.com/watch?v=live3"),
+            Groupe(4, "The Benoisette Company", "contact@thebenoisettecompany.com",
+                   "Groupe de musique alternative",
+                   "https://cdn-images.dzcdn.net/images/artist/b87ca1652ac394f31fa6ec00d1490fc6/1900x1900-000000-81-0-0.jpg",
+                   "https://instagram.com/thebenoisettecompany",
+                   "https://youtube.com/watch?v=live4"),
+            Groupe(5, "Daft Punk", "contact@daftpunk.com",
+                   "Duo légendaire de French Touch et musique électronique",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Daft_Punk_in_2013_2.jpg/330px-Daft_Punk_in_2013_2.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/daftpunk",
+                   "https://www.youtube.com/@daftpunk"),
+            Groupe(6, "Justice", "contact@justice.church",
+                   "Duo électro-rock français emblématique d'Ed Banger",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Justice_%28band%29.jpg/330px-Justice_%28band%29.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/etjusticepourtous",
+                   "https://www.youtube.com/@justice"),
+            Groupe(7, "Aphex Twin", "contact@aphextwin.warp.net",
+                   "Pionnier britannique de l'IDM, de l'ambient et de l'électro",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Aphex_Twin_2.jpg/250px-Aphex_Twin_2.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/aphextwin.afx",
+                   "https://www.youtube.com/@aphextwin"),
+            Groupe(8, "Charlotte de Witte", "booking@charlottedewitte.com",
+                   "DJ et productrice belge phare de la scène acid techno",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Charlotte_de_witte-1513626416.jpg/330px-Charlotte_de_witte-1513626416.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/charlottedewittemusic",
+                   "https://www.youtube.com/@charlottedewittemusic"),
+            Groupe(9, "Amelie Lens", "booking@amelielens.com",
+                   "Figure incontournable de la techno contemporaine belge",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Amelie_Lens_06_2022.jpg/330px-Amelie_Lens_06_2022.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/amelie_lens",
+                   "https://www.youtube.com/@AmelieLens"),
+            Groupe(10, "Paul Kalkbrenner", "info@paulkalkbrenner.net",
+                   "Producteur allemand de techno mélodique en live",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Paul_Kalkbrenner-SMS-2018-2.jpg/250px-Paul_Kalkbrenner-SMS-2018-2.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/iampaulkalkbrenner",
+                   "https://www.youtube.com/@paulkalkbrenner"),
+            Groupe(11, "Kavinsky", "contact@kavinsky.com",
+                   "Producteur français de synthwave et électro",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Kavinsky_2.jpg/250px-Kavinsky_2.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/kavinsky",
+                   "https://www.youtube.com/@kavinsky"),
+            Groupe(12, "Gesaffelstein", "contact@gesaffelstein.com",
+                   "Producteur français de techno industrielle et dark",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Brodinski%26Gesaffelstein_crop.jpg/250px-Brodinski%26Gesaffelstein_crop.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/gesaffelstein",
+                   "https://www.youtube.com/@gesaffelstein"),
+            Groupe(13, "Laurent Garnier", "contact@laurentgarnier.com",
+                   "Pionnier français de la techno et de la house",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Identite-LaurentGarnier-1992-Sacem.png/250px-Identite-LaurentGarnier-1992-Sacem.png?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/laurent_garnier",
+                   "https://www.youtube.com/@laurentgarnier"),
+            Groupe(14, "Bicep", "info@feelmybicep.com",
+                   "Duo nord-irlandais de musique électronique et breakbeat",
+                   "https://www.benzinemag.net/wp-content/uploads/2021/01/bicep-photo-2021.jpg",
+                   "https://instagram.com/feelmybicep",
+                   "https://www.youtube.com/@feelmybicep"),
+            Groupe(15, "Orelsan", "contact@orelsan.com",
+                   "Rappeur, compositeur et réalisateur français",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Orelsan_au_Beauregard_Festival_2026.jpg/250px-Orelsan_au_Beauregard_Festival_2026.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/orelsan",
+                   "https://www.youtube.com/@orelsan"),
+            Groupe(16, "Nekfeu", "contact@nekfeu.fr",
+                   "Rappeur français membre de 1995 et du S-Crew",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Nekfeu_avp.jpg/250px-Nekfeu_avp.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/neklefennec",
+                   "https://www.youtube.com/@Nekfeu"),
+            Groupe(17, "Damso", "contact@damso.com",
+                   "Rappeur et auteur-compositeur belgo-congolais",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Damso_en_concert_en_2026.jpg/250px-Damso_en_concert_en_2026.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/thedamso",
+                   "https://www.youtube.com/@Damso"),
+            Groupe(18, "PNL", "contact@pnl-music.com",
+                   "Duo de cloud rap français originaire des Tarterêts",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/PNL_%28Peace_N%E2%80%99_Lov%C3%A9s%29_%2716_concert.jpg/250px-PNL_%28Peace_N%E2%80%99_Lov%C3%A9s%29_%2716_concert.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/pnlmusic",
+                   "https://www.youtube.com/@PNLMusic"),
+            Groupe(19, "Ninho", "contact@ninho.fr",
+                   "Rappeur français aux multiples certifications",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Festival_des_Vieilles_Charrues_2022_-_Ninho_-_041.jpg/250px-Festival_des_Vieilles_Charrues_2022_-_Ninho_-_041.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/ninhosdt",
+                   "https://www.youtube.com/@Ninho"),
+            Groupe(20, "Kendrick Lamar", "contact@kendricklamar.com",
+                   "Rappeur américain lauréat du prix Pulitzer",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pulitzer2018-portraits-kendrick-lamar.jpg/330px-Pulitzer2018-portraits-kendrick-lamar.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/kendricklamar",
+                   "https://www.youtube.com/@kendricklamar"),
+            Groupe(21, "Travis Scott", "contact@travisscott.com",
+                   "Rappeur et producteur américain de trap",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/TravisScott-byPhilipRomano.jpg/250px-TravisScott-byPhilipRomano.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/travisscott",
+                   "https://www.youtube.com/@TravisScottXX"),
+            Groupe(22, "IAM", "contact@iam.tm.fr",
+                   "Groupe mythique du hip-hop français originaire de Marseille",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/IAM_-_F%C3%AAte_de_l%27Humanit%C3%A9_2014_-_003.jpg/330px-IAM_-_F%C3%AAte_de_l%27Humanit%C3%A9_2014_-_003.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/iam.officiel",
+                   "https://www.youtube.com/@IAMofficiel"),
+            Groupe(23, "Arctic Monkeys", "info@arcticmonkeys.com",
+                   "Groupe britannique de rock indépendant et alternatif",
+                   "",
+                   "https://instagram.com/arcticmonkeys",
+                   "https://www.youtube.com/@arcticmonkeys"),
+            Groupe(24, "Muse", "contact@muse.mu",
+                   "Trio anglais de rock alternatif et rock progressif",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Muse_Live_at_Alcatraz%2C_Milan_%28October_26%2C_2022%29.jpg/250px-Muse_Live_at_Alcatraz%2C_Milan_%28October_26%2C_2022%29.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/muse",
+                   "https://www.youtube.com/@muse"),
+            Groupe(25, "Radiohead", "contact@radiohead.com",
+                   "Groupe britannique majeur du rock alternatif et expérimental",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/RadioheadO2211125_composite.jpg/330px-RadioheadO2211125_composite.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/radiohead",
+                   "https://www.youtube.com/@Radiohead"),
+            Groupe(26, "Tame Impala", "contact@tameimpala.com",
+                   "Projet australien de rock psychédélique de Kevin Parker",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Tame_Impala_at_Flow_Festival_Helsinki_Aug_10_2019_-24.jpg/330px-Tame_Impala_at_Flow_Festival_Helsinki_Aug_10_2019_-24.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/tameimpala",
+                   "https://www.youtube.com/@tameimpala"),
+            Groupe(27, "Phoenix", "contact@wearephoenix.com",
+                   "Groupe français d'indie pop et rock alternatif",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Phoenix%2C_%E2%80%9CAlpha_Zulu_Tour%E2%80%9D%2C_29_November_2022%2C_Olympia%2C_Paris%2C_France_%2829-11-2022%29_%C2%B7_%C2%A9_Danilo_Sam%C3%A0.jpg/250px-Phoenix%2C_%E2%80%9CAlpha_Zulu_Tour%E2%80%9D%2C_29_November_2022%2C_Olympia%2C_Paris%2C_France_%2829-11-2022%29_%C2%B7_%C2%A9_Danilo_Sam%C3%A0.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/wearephoenix",
+                   "https://www.youtube.com/@wearephoenix"),
+            Groupe(28, "Shaka Ponk", "contact@shakaponk.com",
+                   "Groupe français de rock électronique et punk énergique",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/NDLE2023ShakaPonk_9.jpg/250px-NDLE2023ShakaPonk_9.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/shakaponk",
+                   "https://www.youtube.com/@shakaponk"),
+            Groupe(29, "Indochine", "contact@indo.fr",
+                   "Groupe historique du rock et de la new wave française",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Indochine-Meteor-1.jpg/250px-Indochine-Meteor-1.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/indochineofficiel",
+                   "https://www.youtube.com/@indochine"),
+            Groupe(30, "Gojira", "contact@gojira-music.com",
+                   "Groupe français de groove et death metal technique",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Gojira_Hellfest_2022.jpg/330px-Gojira_Hellfest_2022.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/gojiraofficial",
+                   "https://www.youtube.com/@gojira"),
+            Groupe(31, "Metallica", "info@metallica.com",
+                   "Quatuor américain légendaire de thrash et heavy metal",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Metallica_March_2024.jpg/330px-Metallica_March_2024.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/metallica",
+                   "https://www.youtube.com/@metallica"),
+            Groupe(32, "Rammstein", "info@rammstein.de",
+                   "Groupe allemand de metal industriel aux shows pyrotechniques",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Rammstein_aux_Ar%C3%A8nes_de_N%C3%AEmes_le_13_juillet_2017.jpg/330px-Rammstein_aux_Ar%C3%A8nes_de_N%C3%AEmes_le_13_juillet_2017.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/rammsteinofficial",
+                   "https://www.youtube.com/@RammsteinOfficial"),
+            Groupe(33, "System of a Down", "contact@systemofadown.com",
+                   "Groupe arméno-américain de metal alternatif",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/SOADJONESBEACH.jpg/330px-SOADJONESBEACH.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/systemofadown",
+                   "https://www.youtube.com/@systemofadown"),
+            Groupe(34, "Slipknot", "contact@slipknot1.com",
+                   "Collectif américain de nu metal masqué",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Slipknot_%40_Claremont_Showgrounds.jpg/330px-Slipknot_%40_Claremont_Showgrounds.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/slipknot",
+                   "https://www.youtube.com/@slipknot"),
+            Groupe(35, "Linkin Park", "contact@linkinPark.com",
+                   "Groupe américain de rock alternatif",
+                   "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Linkin_Park_-_From_Zero_Lead_Press_Photo_-_James_Minchin_III.jpg/330px-Linkin_Park_-_From_Zero_Lead_Press_Photo_-_James_Minchin_III.jpg?utm_source=fr.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+                   "https://instagram.com/linkinpark",
+                   "https://www.youtube.com/@linkinpark")
+        ]
 
-        if db.session.get(Groupe, 3) is not None:
-                    print("Le groupe CybeRaph (id=3) existe deja.")
-        else:
-            groupeCybeRaph = Groupe(3,"CybeRaph","contact@cyberaph.com",
-                                            "Groupe de musique électronique",
-                                            "https://image.jimcdn.com/app/cms/image/transf/dimension=1920x10000:format=jpg/path/s1809a01220d23193/image/i3cdfd7f10400dc3f/version/1775048283/performer-transformers-d%C3%A9ambule-dans-votre-ville-pour-votre-fete-communale-braderie-brocante-foire-salon-robot-fete-foraine-tourn%C3%A9e-promotionelle.jpg",
-                                            "https://instagram.com/cyberaph",
-                                            "https://youtube.com/watch?v=live3")
-            db.session.add(groupeCybeRaph)
+        try:
+            db.session.add_all(liste_groupes)
             db.session.commit()
-            print("CybeRaph dans la BD")
-
-        if db.session.get(Groupe, 4) is not None:
-                    print("Le groupe The Benoisette Company (id=4) existe deja.")
-        else:
-            groupeTheBenoisetteCompany = Groupe(4,"The Benoisette Company","contact@thebenoisettecompany.com",
-                                                         "Groupe de musique alternative",
-                                                         "https://cdn-images.dzcdn.net/images/artist/b87ca1652ac394f31fa6ec00d1490fc6/1900x1900-000000-81-0-0.jpg",
-                                                         "https://instagram.com/thebenoisettecompany",
-                                                         "https://youtube.com/watch?v=live4")
-            db.session.add(groupeTheBenoisetteCompany)
-            db.session.commit()
-            print("The Benoisette Company dans la BD")
+            print(f"{len(liste_groupes)} groupes ont été insérés dans la BD.")
+        except Exception as e:
+            db.session.rollback()
+            print("Erreur lors de l'insertion des groupes :", e)
 
 def inserer_membres():
       with app.app_context():
@@ -388,61 +527,82 @@ def ajout_seDerouler():
         print("Tout les se_derouler ont été implémentés dans la BD")
 
 def ajout_style_musical():
-     with app.app_context():
+    with app.app_context():
         db.session.execute(delete(AVOIR_TYPE))
         db.session.execute(delete(Style_musical))
         db.session.commit()
 
-        style1 = Style_musical(1, 'Musique électronique')
-        style2 = Style_musical(2, 'Techno')
-        style3 = Style_musical(3, 'IDM')
-        style4 = Style_musical(4, 'Rap')
-        style5 = Style_musical(5, 'Hip-hop')
-        style6 = Style_musical(6, 'Musique alternative')
-        style7 = Style_musical(7, 'Musique metal')
+        styles = [
+            Style_musical(1, 'Musique électronique'),
+            Style_musical(2, 'Techno'),
+            Style_musical(3, 'IDM'),
+            Style_musical(4, 'Rap'),
+            Style_musical(5, 'Hip-hop'),
+            Style_musical(6, 'Musique alternative'),
+            Style_musical(7, 'Musique metal'),
+            Style_musical(8, 'Rock'),
+            Style_musical(9, 'Hard Rock'),
+            Style_musical(10, 'French Touch')
+        ]
 
-        style2.id_style_parent = style1.id_style_musical
-        style3.id_style_parent = style1.id_style_musical
-        style5.id_style_parent = style4.id_style_musical
-        style7.id_style_parent = style6.id_style_musical
+        styles[1].id_style_parent = 1
+        styles[2].id_style_parent = 1
+        styles[9].id_style_parent = 1
+        styles[4].id_style_parent = 4
+        styles[5].id_style_parent = 8
+        styles[6].id_style_parent = 8
+        styles[8].id_style_parent = 8
 
-        try:
-            db.session.add(style1)
-            db.session.add(style2)
-            db.session.add(style3)
-            db.session.add(style4)
-            db.session.add(style5)
-            db.session.add(style6)
-            db.session.add(style7)
-            db.session.commit()
-        except Exception as e:
-            db.session.rollback()
-            print("Erreur lors de l'insertion des styles musicaux : ", e)
+        db.session.add_all(styles)
+        db.session.commit()
         print("Tous les styles musicaux ont été implémentés dans la BD")
+
 
 def ajout_avoir_type():
     with app.app_context():
         db.session.execute(delete(AVOIR_TYPE))
         db.session.commit()
 
-        avoir_type1 = AVOIR_TYPE(1, 2)
-        avoir_type2 = AVOIR_TYPE(1, 3)
-        avoir_type3 = AVOIR_TYPE(2, 5)
-        avoir_type4 = AVOIR_TYPE(3, 1)
-        avoir_type5 = AVOIR_TYPE(3, 3)
-        avoir_type6 = AVOIR_TYPE(4, 6)
+        associations = [
+            AVOIR_TYPE(1, 2), AVOIR_TYPE(1, 3),
+            AVOIR_TYPE(2, 5),
+            AVOIR_TYPE(3, 1), AVOIR_TYPE(3, 3),
+            AVOIR_TYPE(4, 6),
+            AVOIR_TYPE(5, 1), AVOIR_TYPE(5, 10),
+            AVOIR_TYPE(6, 10), AVOIR_TYPE(6, 8),
+            AVOIR_TYPE(7, 3), AVOIR_TYPE(7, 1),
+            AVOIR_TYPE(8, 2),
+            AVOIR_TYPE(9, 2),
+            AVOIR_TYPE(10, 2),
+            AVOIR_TYPE(11, 1), AVOIR_TYPE(11, 10),
+            AVOIR_TYPE(12, 2),
+            AVOIR_TYPE(13, 2), AVOIR_TYPE(13, 1),
+            AVOIR_TYPE(14, 1), AVOIR_TYPE(14, 3),
+            AVOIR_TYPE(15, 4), AVOIR_TYPE(15, 5),
+            AVOIR_TYPE(16, 4), AVOIR_TYPE(16, 5),
+            AVOIR_TYPE(17, 4),
+            AVOIR_TYPE(18, 4),
+            AVOIR_TYPE(19, 4),
+            AVOIR_TYPE(20, 4), AVOIR_TYPE(20, 5),
+            AVOIR_TYPE(21, 4), AVOIR_TYPE(21, 5),
+            AVOIR_TYPE(22, 5),
+            AVOIR_TYPE(23, 8), AVOIR_TYPE(23, 6),
+            AVOIR_TYPE(24, 8), AVOIR_TYPE(24, 6), 
+            AVOIR_TYPE(25, 6), AVOIR_TYPE(25, 3),
+            AVOIR_TYPE(26, 6), AVOIR_TYPE(26, 8),
+            AVOIR_TYPE(27, 6),
+            AVOIR_TYPE(28, 8), AVOIR_TYPE(28, 1),
+            AVOIR_TYPE(29, 8),
+            AVOIR_TYPE(35, 8),
+            AVOIR_TYPE(30, 7),
+            AVOIR_TYPE(31, 7), AVOIR_TYPE(31, 9),
+            AVOIR_TYPE(32, 7), AVOIR_TYPE(32, 9),
+            AVOIR_TYPE(33, 7), AVOIR_TYPE(33, 6),
+            AVOIR_TYPE(34, 7)
+        ]
 
-        try:
-            db.session.add(avoir_type1)
-            db.session.add(avoir_type2)
-            db.session.add(avoir_type3)
-            db.session.add(avoir_type4)
-            db.session.add(avoir_type5)
-            db.session.add(avoir_type6)
-            db.session.commit()
-        except Exception as e:
-            db.session.rollback()
-            print("Erreur lors de l'insertion des associations de styles : ", e)
+        db.session.add_all(associations)
+        db.session.commit()
         print("Toutes les associations de styles ont été implémentées dans la BD")
 
 def ajout_gerer():

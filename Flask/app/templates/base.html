@@ -39,11 +39,19 @@
                                         <p> Bienvenue, vous êtes connecté en temps que {{ current_user.email_user }}</p>
                                         <p style="margin-bottom: 60px;">Que souhaitez-vous faire ?</p>
                                         <div class="containerStylee">
+                                            {% if current_user.id_role == 4 %}
+                                                <div class="btnStylee btn-blue">
+                                                    <a href="{{ url_for('client.preferences_styles') }}"><i class="fas fa-music"></i>Mes styles musicaux</a>
+                                                </div>
+                                                <div class="btnStylee btn-blue">
+                                                    <a href="{{ url_for('client.preinscriptions') }}"><i class="fas fa-calendar-check"></i>Gérer mes pré-inscriptions</a>
+                                                </div>
+                                            {% endif %}
                                             <div class="btnStylee btn-vert">
                                                 <a href="{{ url_for('billeterie.mesBillets') }}"><i class="fas fa-ticket"></i>Mes billets</a>
                                             </div>
                                             <div class="btnStylee btn-favoris">
-                                                <a href="{{ url_for('fav.favoris') }}"><i class="fas fa-star"> </i>Consulter mes favoris</a>
+                                                <a href="{{ url_for('fav.favoris_client') }}">Consulter mes favoris</a>
                                             </div>
                                             <div class="btnStylee btn-blue">
                                                 <a href="{{ url_for('auth.change_password') }}"><i class="fas fa-key"></i>Changer de mot de passe</a>

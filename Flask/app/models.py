@@ -1,6 +1,6 @@
 from flask_login import UserMixin
 from .app import db, login_manager
-from sqlalchemy import VARCHAR, Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time
+from sqlalchemy import VARCHAR, Boolean, Column, Date, DateTime, Integer, Numeric, Text, Time, Float, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import ForeignKey
 from sqlalchemy.orm import registry
@@ -19,6 +19,11 @@ class Groupe(Base):
     lien_videos_grp = Column(Text)
     appartenances = relationship("Appartenir", back_populates="groupe")
     habiter = relationship("habiter", back_populates="groupe")
+    affectations_hebergement = relationship(
+        "Affectation_Hebergement",
+        back_populates="groupe",
+        cascade="all, delete-orphan",
+    )
     participer = relationship("Participer", back_populates="groupe")
     se_produire = relationship("Se_produire", back_populates="groupe")
     enregistrer_favoris = relationship("Enregistrer_favoris", back_populates="groupe")
@@ -76,6 +81,11 @@ class Hebergement(Base):
     adresse_hebergement = Column(Text)
     capacite_max = Column(Integer)
     habiter = relationship("habiter", back_populates="hebergement", cascade="all, delete-orphan")
+    affectations = relationship(
+        "Affectation_Hebergement",
+        back_populates="hebergement",
+        cascade="all, delete-orphan",
+    )
 
     def __init__(self, id_hebergement, nom_hebergement, adresse_hebergement, capacite_max):
         self.id_hebergement = id_hebergement
@@ -99,6 +109,26 @@ class habiter(Base):
 
     def __str__(self):
         return f"habiter: {self.id_groupe} - {self.id_hebergement}"
+
+class Affectation_Hebergement(Base):
+    __tablename__ = 'Affectation_Hebergement'
+    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
+    date_hebergement = Column(Date, primary_key=True)
+    id_hebergement = Column(Integer, ForeignKey('Hebergement.id_hebergement'), nullable=False)
+
+    groupe = relationship("Groupe", back_populates="affectations_hebergement")
+    hebergement = relationship("Hebergement", back_populates="affectations")
+
+    def __init__(self, id_groupe, id_hebergement, date_hebergement):
+        self.id_groupe = id_groupe
+        self.id_hebergement = id_hebergement
+        self.date_hebergement = date_hebergement
+
+    def __str__(self):
+        return (
+            f"Affectation_Hebergement: {self.id_groupe} - "
+            f"{self.id_hebergement} - {self.date_hebergement}"
+        )
 
 class Festival(Base):
     __tablename__ = 'Festival'
@@ -287,6 +317,12 @@ class Se_preinscrire(Base):
     def __str__(self):
         return f"Se_preinscrire: {self.id_evenement} - {self.email_user}"
 
+class Planning_Client(Base):
+    __tablename__ = 'Planning_Client'
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    id_festival = Column(Integer, ForeignKey('Festival.id_festival'), primary_key=True)
+    id_evenement = Column(Integer, ForeignKey('Evenement.id_evenement'), primary_key=True)
+
 class Billet(Base):
     __tablename__ = 'Billet'
     id_billet = Column(Integer, primary_key=True, autoincrement=True)
@@ -360,3 +396,41 @@ class Organiser(Base):
 
     def __str__(self):
         return f"Organiser: {self.id_festival} - {self.email_user}"
+
+class Preference_Style(Base):
+    __tablename__ = 'Preference_Style'
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    id_style_musical = Column(Integer, ForeignKey('Style_musical.id_style_musical'), primary_key=True)
+    coefficient = Column(Float, default=1.0)
+
+    utilisateur = relationship("Utilisateur")
+    style_musical = relationship("Style_musical")
+
+    def __init__(self, email_user, id_style_musical, coefficient=1.0):
+        self.email_user = email_user
+        self.id_style_musical = id_style_musical
+        self.coefficient = coefficient
+
+class Preference_Groupe(Base):
+    __tablename__ = 'Preference_Groupe'
+    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    note = Column(Integer)
+
+    groupe = relationship("Groupe")
+    utilisateur = relationship("Utilisateur")
+
+    def __init__(self, id_groupe, email_user, note):
+        self.id_groupe = id_groupe
+        self.email_user = email_user
+        self.note = note
+
+class Cache_Recommandation(Base):
+    __tablename__ = 'Cache_Recommandation'
+    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
+    est_valide = Column(Boolean, default=False)
+    groupes_ids = Column(JSON)
+    evenements_ids = Column(JSON)
+    festivals_ids = Column(JSON)
+
+    utilisateur = relationship("Utilisateur")

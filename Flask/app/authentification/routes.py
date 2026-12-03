@@ -20,16 +20,7 @@ def connexion():
         if user:
             login_user(user, remember=form.souvenirUser.data)
             url = url_for("accueil.accueil")
-            if user.id_role == 1:
-                url = url_for("accueil.accueil")
-            elif user.id_role == 2:
-                url = url_for("organisateur.accueil")
-            elif user.id_role == 3:
-                url = url_for("groupes.accueil")
-            elif user.id_role == 4:
-                url = url_for("client.accueil")
-            next_url = form.next.data or url
-            return redirect(next_url)
+            return redirect(url)
         flash("Identifiant ou mot de passe incorrect.", "error")
 
     return render_template("connexion.html", title="Connexion", form=form)

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Mes événements{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('groupe.accueil') }}" class="btn btn-outline-light me-3">
+    Retour à mon espace groupe
+</a>
+{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <h1 class="mb-4">Les événements où mon groupe se produit</h1>
+
+    {% if evenements %}
+    <div class="row g-4">
+        {% for evenement in evenements %}
+        <div class="col-12 col-md-6">
+            <article class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5 card-title">{{ evenement.nom_evenement or "Événement sans nom" }}</h2>
+                    <p class="card-text">
+                        <strong>Date :</strong>
+                        {% if evenement.date_debut_evenement %}
+                            {{ evenement.date_debut_evenement.strftime("%d/%m/%Y à %H:%M") }}
+                        {% else %}
+                            Non renseignée
+                        {% endif %}
+                    </p>
+                    <p class="card-text">
+                        <strong>Lieu :</strong>
+                        {{ evenement.lieu.nom_lieu if evenement.lieu and evenement.lieu.nom_lieu else "Non renseigné" }}
+                    </p>
+                    <p class="card-text">
+                        <strong>Durée :</strong>
+                        {{ evenement.duree or "Non renseignée" }}
+                    </p>
+                    <p class="card-text mb-0">
+                        <strong>Accès :</strong>
+                        {% if evenement.est_gratuit is sameas true %}
+                            Gratuit
+                        {% elif evenement.est_gratuit is sameas false %}
+                            Payant
+                        {% else %}
+                            Non renseigné
+                        {% endif %}
+                        {% if evenement.necessite_preinscription %}
+                            — préinscription nécessaire
+                        {% endif %}
+                    </p>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="status">
+        Aucun événement n'est associé à votre groupe pour le moment.
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

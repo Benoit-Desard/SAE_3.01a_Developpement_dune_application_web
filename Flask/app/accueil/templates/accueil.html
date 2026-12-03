@@ -16,12 +16,12 @@
                             <div class="containerStylee">
                                 <div class="btnStylee btn-blue">
                                     <a href="{{ url_for('auth.connexion') }}">
-                                        <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Connexion
+                                        <i class="fa-solid fa-right-to-bracket"></i>Connexion
                                     </a>
                                 </div>
                                 <div class="btnStylee btn-blue">
                                     <a href="{{ url_for('auth.inscription') }}">
-                                        <i class="fa-solid fa-user-plus me-2" aria-hidden="true"></i>Inscription
+                                        <i class="fa-solid fa-user-plus"></i>Inscription
                                     </a>
                                 </div>
                             </div>
@@ -36,12 +36,60 @@
                                 </div>
                                 <div class="btnStylee btn-blue">
                                     <a href="{{ url_for('administrateur.administrateur_accueil') }}">
-                                        <i class="fa-solid fa-gear me-2" aria-hidden="true"></i>Panel de gestion des rôles
+                                        <i class="fa-solid fa-gear"></i>Panel de gestion des rôles
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('groupe.accueil') }}">
+                                        <i class="fas fa-people-group"></i> Gestion des groupes
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('organisateur.accueil') }}">
+                                        <i class="fa-solid fa-gear"></i> Panel de gestion des organisateurs
                                     </a>
                                 </div>
                                 <div class="btnStylee btn-blue">
                                     <a href="{{ url_for('auth.deconnexion') }}">
-                                        <i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Deconnexion
+                                        <i class="fa-solid fa-right-to-bracket"></i>Deconnexion
+                                    </a>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if current_user.id_role==2 %}
+                            <div class="containerStylee">
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('billeterie.billeterie') }}">
+                                        <i class="fas fa-ticket"></i>La billeterie
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('organisateur.accueil') }}">
+                                        <i class="fa-solid fa-gear"></i> Panel de gestion des organisateurs
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('auth.deconnexion') }}">
+                                        <i class="fa-solid fa-right-to-bracket"></i>Deconnexion
+                                    </a>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if current_user.id_role == 3 %}
+                            <div class="containerStylee">
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('billeterie.billeterie') }}">
+                                        <i class="fas fa-ticket"></i>La billeterie
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('groupe.accueil') }}">
+                                        <i class="fas fa-people-group"></i> Gestion des groupes
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('auth.deconnexion') }}">
+                                        <i class="fa-solid fa-right-to-bracket"></i>Deconnexion
                                     </a>
                                 </div>
                             </div>
@@ -49,8 +97,18 @@
                         {% if current_user.id_role == 4 %}
                             <div class="containerStylee">
                                 <div class="btnStylee btn-blue">
-                                    <a class="btn btn-info text-start" href="{{ url_for('client.accueil') }}">
-                                        <i class="fa-solid fa-ticket me-2" aria-hidden="true"></i>Mon espace client
+                                    <a href="{{ url_for('billeterie.billeterie') }}">
+                                        <i class="fas fa-ticket"></i>La billeterie
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('client.accueil') }}">
+                                        <i class="fas fa-magnifying-glass"></i>Les suggestions pour vous
+                                    </a>
+                                </div>
+                                <div class="btnStylee btn-blue">
+                                    <a href="{{ url_for('auth.deconnexion') }}">
+                                        <i class="fa-solid fa-right-to-bracket"></i>Deconnexion
                                     </a>
                                 </div>
                             </div>

@@ -8,13 +8,15 @@
 {% endblock %}
 
 {% block content %}
-<div id="app-data" data-liens='{{ liens_existants | tojson }}' style="display: none;"></div>
+<div id="app-data"
+     data-affectations='{{ affectations_par_groupe | tojson }}'
+     style="display: none;"></div>
 
 <div class="container py-4">
     <div class="mb-4 pb-2 border-bottom border-dark">
         <h1 class="fw-bold text-dark fs-3 mb-1">Attribution des Hébergements</h1>
         <p class="text-secondary fw-medium small mb-0">
-            Festival actif : <strong>{{ festival_actif.nom_festival }}</strong> — Sélectionnez un groupe à gauche pour gérer ses hébergements à droite
+            Festival actif : <strong>{{ festival_actif.nom_festival }}</strong> — Sélectionnez une date puis un groupe.
         </p>
     </div>
 
@@ -29,6 +31,22 @@
             {% endfor %}
         {% endif %}
     {% endwith %}
+
+    <form method="GET" action="{{ url_for('organisateur.attribuerHebergementPage') }}"
+          class="row g-2 align-items-end mb-4">
+        <input type="hidden" name="id_groupe" value="{{ groupe_selectionne_id or '' }}">
+        <div class="col-sm-6 col-md-4">
+            <label for="date-hebergement" class="form-label fw-semibold">Jour d'hébergement</label>
+            <input id="date-hebergement" type="date" name="date"
+                   class="form-control" value="{{ date_selectionnee.isoformat() }}"
+                   {% if festival_actif.date_debut_festival %}min="{{ festival_actif.date_debut_festival.isoformat() }}"{% endif %}
+                   {% if festival_actif.date_fin_festival %}max="{{ festival_actif.date_fin_festival.isoformat() }}"{% endif %}
+                   required>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Afficher les disponibilités</button>
+        </div>
+    </form>
 
     <div class="row g-4">
         <div class="col-md-5">
@@ -79,17 +97,12 @@
 
                 <div id="liste-hebergements" class="overflow-auto" style="max-height: 450px;">
                     {% for heb in hebergements %}
-                        {# Calcul dynamique du nombre de personnes déjà logées #}
-                        {% set nb_occupants = namespace(total=0) %}
-                        {% for h in heb.habiter %}
-                            {% if h.groupe %}
-                                {% set nb_occupants.total = nb_occupants.total + (h.groupe.appartenances | length if h.groupe.appartenances | length > 0 else 1) %}
-                            {% endif %}
-                        {% endfor %}
-                        {% set places_restantes = heb.capacite_max - nb_occupants.total if heb.capacite_max is not none else 9999 %}
+                        {% set nb_occupants = places_occupees.get(heb.id_hebergement, 0) %}
+                        {% set places_restantes = [heb.capacite_max - nb_occupants, 0] | max if heb.capacite_max is not none else 9999 %}
 
                         <div class="hebergement-item row align-items-center p-2 mb-2 mx-0 border rounded-2"
                              data-id="{{ heb.id_hebergement }}"
+                             data-nom="{{ heb.nom_hebergement }}"
                              data-places-restantes="{{ places_restantes }}"
                              data-recherche="{{ (heb.nom_hebergement ~ ' ' ~ (heb.adresse_hebergement or '')) | lower }}">
                             <div class="col-7 text-truncate">
@@ -98,12 +111,15 @@
                                     {{ heb.adresse_hebergement }}
                                 </small>
                                 <div class="mt-1">
-                                    <span class="badge {% if places_restantes <= 0 %}bg-danger{% elif places_restantes < 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
-                                        {% if heb.capacite_max is not none %}
+                                    <span class="badge {% if heb_sans_date %}bg-warning text-dark{% elif places_restantes <= 0 %}bg-danger{% elif places_restantes < 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                        {% if heb_sans_date %}
+                                            Ancienne affectation à retirer
+                                        {% elif heb.capacite_max is not none %}
                                             {{ places_restantes }} place(s) restante(s) / Max : {{ heb.capacite_max }}
                                         {% else %}
                                             Capacité illimitée
                                         {% endif %}
+                                        — {{ date_selectionnee.strftime('%d/%m/%Y') }}
                                     </span>
                                 </div>
                                 <div class="statut-texte small text-muted mt-1"></div>
@@ -112,6 +128,7 @@
                                 <form action="{{ url_for('organisateur.attribuerHebergementGroupe') }}" method="POST" class="form-ajouter m-0">
                                     <input type="hidden" name="id_groupe" class="input-groupe-id" value="{{ groupe_selectionne_id }}">
                                     <input type="hidden" name="id_hebergement" value="{{ heb.id_hebergement }}">
+                                    <input type="hidden" name="date_hebergement" value="{{ date_selectionnee.isoformat() }}">
                                     <button type="submit" class="btn btn-sm btn-dark w-100 btn-action-ajout" {% if not groupes %}disabled{% endif %}>
                                         <i class="bi bi-plus-circle me-1"></i> Attribuer
                                     </button>
@@ -120,6 +137,7 @@
                                 <form action="{{ url_for('organisateur.retirerHebergementGroupe') }}" method="POST" class="form-retirer m-0">
                                     <input type="hidden" name="id_groupe" class="input-groupe-id" value="{{ groupe_selectionne_id }}">
                                     <input type="hidden" name="id_hebergement" value="{{ heb.id_hebergement }}">
+                                    <input type="hidden" name="date_hebergement" value="{{ date_selectionnee.isoformat() }}">
                                     <button type="submit" class="btn btn-sm btn-outline-danger w-100">
                                         <i class="bi bi-trash me-1"></i> Retirer
                                     </button>
@@ -138,7 +156,15 @@
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     const dataContainer = document.getElementById("app-data");
-    const liensExistants = new Set(dataContainer ? JSON.parse(dataContainer.dataset.liens) : []);
+    const affectationsParGroupe = dataContainer
+        ? JSON.parse(dataContainer.dataset.affectations)
+        : {};
+    const anciensGroupes = new Set(dataContainer
+        ? JSON.parse(dataContainer.dataset.anciensGroupes)
+        : []);
+    const anciensHebergements = new Set(dataContainer
+        ? JSON.parse(dataContainer.dataset.anciensHebergements)
+        : []);
     let groupeActifId = "{{ groupe_selectionne_id or '' }}";
 
     const btnsGroupes = document.querySelectorAll(".groupe-btn");
@@ -156,11 +182,14 @@ document.addEventListener("DOMContentLoaded", function() {
     function actualiserBoutonsHebergements() {
         if (!groupeActifId) return;
         const membresCourants = getMembresGroupeActif();
+        const affectationActuelle = affectationsParGroupe[groupeActifId];
+        const affectationSansDate = anciensGroupes.has(groupeActifId);
 
         itemsHebergements.forEach(item => {
             const idHeb = item.dataset.id.trim();
-            const cle = `${groupeActifId}_${idHeb}`;
-            const estAttribue = liensExistants.has(cle);
+            const estAttribueIci = affectationActuelle
+                && String(affectationActuelle.id_hebergement) === idHeb;
+            const hebergementSansDate = anciensHebergements.has(idHeb);
 
             const formAjouter = item.querySelector(".form-ajouter");
             const formRetirer = item.querySelector(".form-retirer");
@@ -171,31 +200,49 @@ document.addEventListener("DOMContentLoaded", function() {
                 input.value = groupeActifId;
             });
 
-            if (estAttribue) {
+            if (estAttribueIci) {
                 formAjouter.classList.add("d-none");
                 formRetirer.classList.remove("d-none");
-                statutTexte.textContent = "✓ Actuellement affecté à ce groupe";
+                statutTexte.textContent = `✓ Affecté à ce groupe le {{ date_selectionnee.strftime('%d/%m/%Y') }}`;
                 statutTexte.className = "statut-texte small text-success fw-bold mt-1";
                 item.classList.add("bg-light", "border-success");
             } else {
                 formRetirer.classList.add("d-none");
-                formAjouter.classList.remove("d-none");
                 item.classList.remove("bg-light", "border-success");
 
-                // Vérification de la capacité pour le groupe sélectionné
-                const placesRestantesNum = parseInt(item.dataset.placesRestantes) || 0;
-                if (placesRestantesNum < membresCourants) {
-                    statutTexte.textContent = `⚠️ Places insuffisantes (${membresCourants} membres requis)`;
-                    statutTexte.className = "statut-texte small text-danger fw-semibold mt-1";
-                    btnAjout.classList.add("disabled", "btn-secondary");
-                    btnAjout.classList.remove("btn-dark");
-                    btnAjout.style.pointerEvents = "none";
+                if (affectationActuelle) {
+                    formAjouter.classList.add("d-none");
+                    statutTexte.textContent = `Déjà affecté à ${affectationActuelle.nom_hebergement} ce jour-là`;
+                    statutTexte.className = "statut-texte small text-warning fw-semibold mt-1";
+                    btnAjout.disabled = true;
+                } else if (affectationSansDate) {
+                    formAjouter.classList.add("d-none");
+                    statutTexte.textContent = "Retirez d'abord l'ancienne affectation sans date";
+                    statutTexte.className = "statut-texte small text-warning fw-semibold mt-1";
+                    btnAjout.disabled = true;
+                } else if (hebergementSansDate) {
+                    formAjouter.classList.add("d-none");
+                    statutTexte.textContent = "Retirez d'abord l'ancienne affectation sans date";
+                    statutTexte.className = "statut-texte small text-warning fw-semibold mt-1";
+                    btnAjout.disabled = true;
                 } else {
-                    statutTexte.textContent = "Disponible";
-                    statutTexte.className = "statut-texte small text-muted mt-1";
-                    btnAjout.classList.remove("disabled", "btn-secondary");
-                    btnAjout.classList.add("btn-dark");
-                    btnAjout.style.pointerEvents = "";
+                    formAjouter.classList.remove("d-none");
+                    const placesRestantesNum = parseInt(item.dataset.placesRestantes, 10);
+                    if (placesRestantesNum < membresCourants) {
+                        statutTexte.textContent = `⚠️ Places insuffisantes (${membresCourants} membres requis)`;
+                        statutTexte.className = "statut-texte small text-danger fw-semibold mt-1";
+                        btnAjout.classList.add("disabled", "btn-secondary");
+                        btnAjout.classList.remove("btn-dark");
+                        btnAjout.style.pointerEvents = "none";
+                        btnAjout.disabled = true;
+                    } else {
+                        statutTexte.textContent = "Disponible";
+                        statutTexte.className = "statut-texte small text-muted mt-1";
+                        btnAjout.classList.remove("disabled", "btn-secondary");
+                        btnAjout.classList.add("btn-dark");
+                        btnAjout.style.pointerEvents = "";
+                        btnAjout.disabled = false;
+                    }
                 }
             }
         });
