@@ -269,7 +269,6 @@ def supprimer_groupe(id_groupe):
         associations_groupe = (
             Appartenir,
             habiter,
-            Affectation_Hebergement,
             Participer,
             Se_produire,
             Enregistrer_favoris,
@@ -334,8 +333,8 @@ def modifier_hebergement(id_hebergement):
 
         places_par_jour = {}
         affectations = db.session.execute(
-            db.select(Affectation_Hebergement).where(
-                Affectation_Hebergement.id_hebergement == id_hebergement
+            db.select(habiter).where(
+                habiter.id_hebergement == id_hebergement
             )
         ).scalars().all()
         for affectation in affectations:

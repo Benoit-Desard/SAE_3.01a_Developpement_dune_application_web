@@ -5,7 +5,6 @@ import pytest
 
 from app.models import (
     AVOIR_TYPE,
-    Affectation_Hebergement,
     Appartenir,
     Billet,
     Enregistrer_favoris,
@@ -40,10 +39,9 @@ from app.models import (
         (Appartenir(2, 1), "Appartenir: 2 - 1"),
         (Hebergement(3, "Hôtel", "1 rue Test", 20), "Hôtel - 1 rue Test - Capacité: 20"),
         (
-            Affectation_Hebergement(1, 3, date(2026, 6, 1)),
-            "Affectation_Hebergement: 1 - 3 - 2026-06-01",
+            habiter(1, 3, date(2026, 6, 1)),
+            "habiter: 1 - 3 - 2026-06-01",
         ),
-        (habiter(1, 3), "habiter: 1 - 3"),
         (
             Festival(4, "Fest Test", date(2026, 6, 1), date(2026, 6, 2), 100, Decimal("12.50")),
             "Fest Test - 2026-06-01 to 2026-06-02",

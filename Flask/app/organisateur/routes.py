@@ -288,8 +288,8 @@ def modifierHebergement(id_hebergement):
 
         placesParJour = {}
         affectations = db.session.execute(
-            db.select(Affectation_Hebergement).where(
-                Affectation_Hebergement.id_hebergement == id_hebergement
+            db.select(habiter).where(
+                habiter.id_hebergement == id_hebergement
             )
         ).scalars().all()
         for affectation in affectations:
@@ -787,8 +787,8 @@ def attribuerHebergementPage():
     hebergements = db.session.execute(db.select(Hebergement)).scalars().all()
 
     affectations = db.session.execute(
-        db.select(Affectation_Hebergement).where(
-            Affectation_Hebergement.date_hebergement == dateSelectionnee
+        db.select(habiter).where(
+            habiter.date_hebergement == dateSelectionnee
         )
     ).scalars().all()
     affectationsParGroupe = {
@@ -808,14 +808,6 @@ def attribuerHebergementPage():
                 placesOccupees.get(affectation.id_hebergement, 0) + nbMembres
             )
 
-    anciennesAffectations = db.session.execute(
-        db.select(habiter).order_by(habiter.id_groupe, habiter.id_hebergement)
-    ).scalars().all()
-    anciensGroupesIds = sorted({str(lien.id_groupe) for lien in anciennesAffectations})
-    anciensHebergementsIds = sorted({
-        str(lien.id_hebergement) for lien in anciennesAffectations
-    })
-
     groupeSelId = request.args.get('id_groupe', type=int)
     if not groupeSelId and groupes:
         groupeSelId = groupes[0].id_groupe
@@ -828,9 +820,6 @@ def attribuerHebergementPage():
         hebergements=hebergements,
         affectations_par_groupe=affectationsParGroupe,
         places_occupees=placesOccupees,
-        anciennes_affectations=anciennesAffectations,
-        anciens_groupes_ids=anciensGroupesIds,
-        anciens_hebergements_ids=anciensHebergementsIds,
         date_selectionnee=dateSelectionnee,
         groupe_selectionne_id=groupeSelId,
     )
@@ -880,37 +869,7 @@ def attribuerHebergementGroupe():
             date=dateStr,
         ))
 
-    ancienneAffectation = db.session.execute(
-        db.select(habiter).where(habiter.id_groupe == idGroupe)
-    ).scalars().first()
-    if ancienneAffectation:
-        flash(
-            "Ce groupe possède une ancienne affectation sans date. "
-            "Retirez-la avant de créer ses affectations journalières.",
-            "warning",
-        )
-        return redirect(url_for(
-            'organisateur.attribuerHebergementPage',
-            id_groupe=idGroupe,
-            date=dateStr,
-        ))
-
-    ancienneOccupation = db.session.execute(
-        db.select(habiter).where(habiter.id_hebergement == idHebergement)
-    ).scalars().first()
-    if ancienneOccupation:
-        flash(
-            "Cet hébergement possède une ancienne affectation sans date. "
-            "Retirez-la avant de créer des affectations journalières.",
-            "warning",
-        )
-        return redirect(url_for(
-            'organisateur.attribuerHebergementPage',
-            id_groupe=idGroupe,
-            date=dateStr,
-        ))
-
-    existante = db.session.get(Affectation_Hebergement, (idGroupe, dateHebergement))
+    existante = db.session.get(habiter, (idGroupe, dateHebergement))
     if existante:
         flash(
             f"Ce groupe est déjà affecté à « {existante.hebergement.nom_hebergement} » "
@@ -926,12 +885,12 @@ def attribuerHebergementGroupe():
     groupesAffectes = db.session.execute(
         db.select(Groupe)
         .join(
-            Affectation_Hebergement,
-            Affectation_Hebergement.id_groupe == Groupe.id_groupe,
+            habiter,
+            habiter.id_groupe == Groupe.id_groupe,
         )
         .where(
-            Affectation_Hebergement.id_hebergement == idHebergement,
-            Affectation_Hebergement.date_hebergement == dateHebergement,
+            habiter.id_hebergement == idHebergement,
+            habiter.date_hebergement == dateHebergement,
         )
     ).scalars().unique().all()
     nbPersonnesDeja = sum(max(len(g.appartenances), 1) for g in groupesAffectes)
@@ -956,7 +915,7 @@ def attribuerHebergementGroupe():
 
     try:
         db.session.add(
-            Affectation_Hebergement(
+            habiter(
                 id_groupe=idGroupe,
                 id_hebergement=idHebergement,
                 date_hebergement=dateHebergement,
@@ -991,36 +950,26 @@ def retirerHebergementGroupe():
     idGroupe = request.form.get('id_groupe', type=int)
     idHebergement = request.form.get('id_hebergement', type=int)
     dateStr = request.form.get('date_hebergement', '').strip()
-    if dateStr:
-        try:
-            dateHebergement = date.fromisoformat(dateStr)
-        except ValueError:
-            flash("La date d'hébergement est invalide.", "danger")
-            return redirect(url_for('organisateur.attribuerHebergementPage'))
-        lien = (
-            db.session.get(Affectation_Hebergement, (idGroupe, dateHebergement))
-            if idGroupe
-            else None
-        )
-        if lien and lien.id_hebergement != idHebergement:
-            lien = None
-    else:
-        lien = (
-            db.session.get(habiter, (idGroupe, idHebergement))
-            if idGroupe and idHebergement
-            else None
-        )
+    try:
+        dateHebergement = date.fromisoformat(dateStr)
+    except ValueError:
+        flash("La date d'hébergement est invalide.", "danger")
+        return redirect(url_for('organisateur.attribuerHebergementPage'))
+    lien = (
+        db.session.get(habiter, (idGroupe, dateHebergement))
+        if idGroupe
+        else None
+    )
+    if lien and lien.id_hebergement != idHebergement:
+        lien = None
     if lien:
         try:
             db.session.delete(lien)
             db.session.commit()
-            if dateStr:
-                flash(
-                    f"Hébergement retiré pour le {dateHebergement.strftime('%d/%m/%Y')}.",
-                    "success",
-                )
-            else:
-                flash("Ancienne affectation sans date retirée.", "success")
+            flash(
+                f"Hébergement retiré pour le {dateHebergement.strftime('%d/%m/%Y')}.",
+                "success",
+            )
         except SQLAlchemyError:
             db.session.rollback()
             flash("Impossible de retirer cet hébergement.", "danger")
@@ -1029,7 +978,7 @@ def retirerHebergementGroupe():
     return redirect(url_for(
         'organisateur.attribuerHebergementPage',
         id_groupe=idGroupe,
-        date=dateStr or None,
+        date=dateStr,
     ))
 
 @organisateur_bp.route('/organisateur/evenements/attribution/')

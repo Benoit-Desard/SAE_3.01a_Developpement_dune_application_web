@@ -111,10 +111,8 @@
                                     {{ heb.adresse_hebergement }}
                                 </small>
                                 <div class="mt-1">
-                                    <span class="badge {% if heb_sans_date %}bg-warning text-dark{% elif places_restantes <= 0 %}bg-danger{% elif places_restantes < 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
-                                        {% if heb_sans_date %}
-                                            Ancienne affectation à retirer
-                                        {% elif heb.capacite_max is not none %}
+                                    <span class="badge {% if places_restantes <= 0 %}bg-danger{% elif places_restantes < 5 %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                        {% if heb.capacite_max is not none %}
                                             {{ places_restantes }} place(s) restante(s) / Max : {{ heb.capacite_max }}
                                         {% else %}
                                             Capacité illimitée
@@ -159,12 +157,6 @@ document.addEventListener("DOMContentLoaded", function() {
     const affectationsParGroupe = dataContainer
         ? JSON.parse(dataContainer.dataset.affectations)
         : {};
-    const anciensGroupes = new Set(dataContainer
-        ? JSON.parse(dataContainer.dataset.anciensGroupes)
-        : []);
-    const anciensHebergements = new Set(dataContainer
-        ? JSON.parse(dataContainer.dataset.anciensHebergements)
-        : []);
     let groupeActifId = "{{ groupe_selectionne_id or '' }}";
 
     const btnsGroupes = document.querySelectorAll(".groupe-btn");
@@ -183,13 +175,11 @@ document.addEventListener("DOMContentLoaded", function() {
         if (!groupeActifId) return;
         const membresCourants = getMembresGroupeActif();
         const affectationActuelle = affectationsParGroupe[groupeActifId];
-        const affectationSansDate = anciensGroupes.has(groupeActifId);
 
         itemsHebergements.forEach(item => {
             const idHeb = item.dataset.id.trim();
             const estAttribueIci = affectationActuelle
                 && String(affectationActuelle.id_hebergement) === idHeb;
-            const hebergementSansDate = anciensHebergements.has(idHeb);
 
             const formAjouter = item.querySelector(".form-ajouter");
             const formRetirer = item.querySelector(".form-retirer");
@@ -213,16 +203,6 @@ document.addEventListener("DOMContentLoaded", function() {
                 if (affectationActuelle) {
                     formAjouter.classList.add("d-none");
                     statutTexte.textContent = `Déjà affecté à ${affectationActuelle.nom_hebergement} ce jour-là`;
-                    statutTexte.className = "statut-texte small text-warning fw-semibold mt-1";
-                    btnAjout.disabled = true;
-                } else if (affectationSansDate) {
-                    formAjouter.classList.add("d-none");
-                    statutTexte.textContent = "Retirez d'abord l'ancienne affectation sans date";
-                    statutTexte.className = "statut-texte small text-warning fw-semibold mt-1";
-                    btnAjout.disabled = true;
-                } else if (hebergementSansDate) {
-                    formAjouter.classList.add("d-none");
-                    statutTexte.textContent = "Retirez d'abord l'ancienne affectation sans date";
                     statutTexte.className = "statut-texte small text-warning fw-semibold mt-1";
                     btnAjout.disabled = true;
                 } else {

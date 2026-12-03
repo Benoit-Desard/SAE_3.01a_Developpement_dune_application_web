@@ -4,7 +4,6 @@ from flask import session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app import db
 from app.models import (
-    Affectation_Hebergement,
     Appartenir,
     Hebergement,
     Groupe,
@@ -307,8 +306,8 @@ def daily_allocation_client(client):
     date_hebergement = date(2026, 11, 17)
     with client.application.app_context():
         existing_daily = db.session.execute(
-            db.select(Affectation_Hebergement).where(
-                Affectation_Hebergement.date_hebergement == date_hebergement
+            db.select(habiter).where(
+                habiter.date_hebergement == date_hebergement
             )
         ).scalars().all()
         daily_values = [
@@ -321,31 +320,22 @@ def daily_allocation_client(client):
         ]
         for assignment in existing_daily:
             db.session.delete(assignment)
-
-        legacy = db.session.get(habiter, (1, 1))
-        had_legacy_assignment = legacy is not None
-        if legacy:
-            db.session.delete(legacy)
         db.session.commit()
 
     yield client, date_hebergement
 
     with client.application.app_context():
         assignments = db.session.execute(
-            db.select(Affectation_Hebergement).where(
-                Affectation_Hebergement.date_hebergement == date_hebergement
+            db.select(habiter).where(
+                habiter.date_hebergement == date_hebergement
             )
         ).scalars().all()
         for assignment in assignments:
             db.session.delete(assignment)
         for group_id, accommodation_id, assigned_date in daily_values:
             db.session.add(
-                Affectation_Hebergement(
-                    group_id, accommodation_id, assigned_date
-                )
+                habiter(group_id, accommodation_id, assigned_date)
             )
-        if had_legacy_assignment and db.session.get(habiter, (1, 1)) is None:
-            db.session.add(habiter(1, 1))
         db.session.commit()
 
 
@@ -1004,23 +994,6 @@ def test_organizer_rejects_invalid_attribution(client, path):
     assert _organizer_client(client).post(path, data={}).status_code == 302
 
 
-def test_organizer_can_remove_legacy_accommodation(client):
-    try:
-        response = _organizer_client(client).post(
-            "/organisateur/hebergements/retirer/",
-            data={"id_groupe": 1, "id_hebergement": 1},
-        )
-
-        assert response.status_code == 302
-        with client.application.app_context():
-            assert db.session.get(habiter, (1, 1)) is None
-    finally:
-        with client.application.app_context():
-            if db.session.get(habiter, (1, 1)) is None:
-                db.session.add(habiter(1, 1))
-            db.session.commit()
-
-
 def test_organizer_can_assign_and_remove_daily_accommodation(
     daily_allocation_client,
 ):
@@ -1036,7 +1009,7 @@ def test_organizer_can_assign_and_remove_daily_accommodation(
     )
     with client.application.app_context():
         assert db.session.get(
-            Affectation_Hebergement, (1, assigned_date)
+            habiter, (1, assigned_date)
         ) is not None
     assert client.get(
         f"/organisateur/hebergements/attribution/?date={assigned_date.isoformat()}"
@@ -1047,7 +1020,7 @@ def test_organizer_can_assign_and_remove_daily_accommodation(
     assert assigned.status_code == removed.status_code == 302
     with client.application.app_context():
         assert db.session.get(
-            Affectation_Hebergement, (1, assigned_date)
+            habiter, (1, assigned_date)
         ) is None
 
 
@@ -1091,7 +1064,7 @@ def test_organizer_rejects_duplicate_daily_accommodation_assignment(
 ):
     client, assigned_date = daily_allocation_client
     with client.application.app_context():
-        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.add(habiter(1, 1, assigned_date))
         db.session.commit()
 
     response = client.post(
@@ -1114,7 +1087,7 @@ def test_organizer_rejects_daily_assignment_over_capacity(
         accommodation = db.session.get(Hebergement, 1)
         original_capacity = accommodation.capacite_max
         accommodation.capacite_max = 1
-        db.session.add(Affectation_Hebergement(4, 1, assigned_date))
+        db.session.add(habiter(4, 1, assigned_date))
         db.session.commit()
 
     try:
@@ -1130,7 +1103,7 @@ def test_organizer_rejects_daily_assignment_over_capacity(
         assert response.status_code == 302
         with client.application.app_context():
             assert db.session.get(
-                Affectation_Hebergement, (1, assigned_date)
+                habiter, (1, assigned_date)
             ) is None
     finally:
         with client.application.app_context():
@@ -1163,7 +1136,7 @@ def test_daily_accommodation_assignment_rolls_back_on_commit_failure(
     assert response.status_code == 302
     with client.application.app_context():
         assert db.session.get(
-            Affectation_Hebergement, (1, assigned_date)
+            habiter, (1, assigned_date)
         ) is None
 
 
@@ -1172,7 +1145,7 @@ def test_organizer_daily_accommodation_removal_rejects_mismatched_hebergement(
 ):
     client, assigned_date = daily_allocation_client
     with client.application.app_context():
-        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.add(habiter(1, 1, assigned_date))
         db.session.commit()
 
     response = client.post(
@@ -1187,7 +1160,7 @@ def test_organizer_daily_accommodation_removal_rejects_mismatched_hebergement(
     assert response.status_code == 302
     with client.application.app_context():
         assert db.session.get(
-            Affectation_Hebergement, (1, assigned_date)
+            habiter, (1, assigned_date)
         ) is not None
 
 
@@ -1196,7 +1169,7 @@ def test_organizer_daily_accommodation_removal_rolls_back_on_commit_failure(
 ):
     client, assigned_date = daily_allocation_client
     with client.application.app_context():
-        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.add(habiter(1, 1, assigned_date))
         db.session.commit()
 
     def fail_commit():
@@ -1216,7 +1189,7 @@ def test_organizer_daily_accommodation_removal_rolls_back_on_commit_failure(
     assert response.status_code == 302
     with client.application.app_context():
         assert db.session.get(
-            Affectation_Hebergement, (1, assigned_date)
+            habiter, (1, assigned_date)
         ) is not None
 
 
@@ -1233,28 +1206,6 @@ def test_organizer_daily_accommodation_removal_rejects_invalid_date(client):
     assert response.status_code == 302
 
 
-def test_organizer_rejects_accommodation_assignment_over_capacity(client):
-    client = _organizer_client(client)
-    with client.application.app_context():
-        accommodation = db.session.get(Hebergement, 2)
-        original_capacity = accommodation.capacite_max
-        accommodation.capacite_max = 3
-        db.session.commit()
-
-    try:
-        response = client.post(
-            "/organisateur/hebergements/attribuer/",
-            data={"id_groupe": 1, "id_hebergement": 2},
-        )
-        assert response.status_code == 302
-        with client.application.app_context():
-            assert db.session.get(habiter, (1, 2)) is None
-    finally:
-        with client.application.app_context():
-            db.session.get(Hebergement, 2).capacite_max = original_capacity
-            db.session.commit()
-
-
 def test_organizer_daily_assignment_rejects_capacity_reduction(
     daily_allocation_client,
 ):
@@ -1267,7 +1218,7 @@ def test_organizer_daily_assignment_rejects_capacity_reduction(
         db.session.add(Membre(member_id, "Temporary", "Member", "Guitar"))
         db.session.flush()
         db.session.add(Appartenir(member_id, 1))
-        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.add(habiter(1, 1, assigned_date))
         db.session.commit()
 
     try:
@@ -1292,23 +1243,6 @@ def test_organizer_daily_assignment_rejects_capacity_reduction(
             if member:
                 db.session.delete(member)
             db.session.commit()
-
-
-def test_organizer_blocks_daily_assignment_when_legacy_group_assignment_exists(
-    client,
-):
-    response = _organizer_client(client).post(
-        "/organisateur/hebergements/attribuer/",
-        data={
-            "id_groupe": 1,
-            "id_hebergement": 4,
-            "date_hebergement": "2026-11-17",
-        },
-    )
-
-    assert response.status_code == 302
-    with client.application.app_context():
-        assert db.session.get(Affectation_Hebergement, (1, date(2026, 11, 17))) is None
 
 
 @pytest.mark.parametrize(
@@ -1341,23 +1275,34 @@ def test_organizer_rejects_non_positive_accommodation_capacity(client, path, dat
 def test_organizer_accommodation_assignment_rolls_back_when_commit_fails(
     client, monkeypatch
 ):
+    assigned_date = date(2026, 11, 20)
+
     def fail_commit():
-        raise RuntimeError("simulated commit failure")
+        raise SQLAlchemyError("simulated commit failure")
 
     monkeypatch.setattr(db.session, "commit", fail_commit)
     response = _organizer_client(client).post(
         "/organisateur/hebergements/attribuer/",
-        data={"id_groupe": 1, "id_hebergement": 4},
+        data={
+            "id_groupe": 1,
+            "id_hebergement": 4,
+            "date_hebergement": assigned_date.isoformat(),
+        },
     )
 
     assert response.status_code == 302
     with client.application.app_context():
-        assert db.session.get(habiter, (1, 4)) is None
+        assert db.session.get(habiter, (1, assigned_date)) is None
 
 
 def test_organizer_accommodation_assignment_remains_when_removal_fails(
     client, monkeypatch
 ):
+    assigned_date = date(2026, 11, 20)
+    with client.application.app_context():
+        db.session.add(habiter(1, 1, assigned_date))
+        db.session.commit()
+
     def fail_commit():
         raise SQLAlchemyError("simulated commit failure")
 
@@ -1365,12 +1310,18 @@ def test_organizer_accommodation_assignment_remains_when_removal_fails(
         patch.setattr(db.session, "commit", fail_commit)
         response = _organizer_client(client).post(
             "/organisateur/hebergements/retirer/",
-            data={"id_groupe": 1, "id_hebergement": 1},
+            data={
+                "id_groupe": 1,
+                "id_hebergement": 1,
+                "date_hebergement": assigned_date.isoformat(),
+            },
         )
 
     assert response.status_code == 302
     with client.application.app_context():
-        assert db.session.get(habiter, (1, 1)) is not None
+        assert db.session.get(habiter, (1, assigned_date)) is not None
+        db.session.delete(db.session.get(habiter, (1, assigned_date)))
+        db.session.commit()
 
 
 def test_organizer_can_assign_and_remove_event(client):

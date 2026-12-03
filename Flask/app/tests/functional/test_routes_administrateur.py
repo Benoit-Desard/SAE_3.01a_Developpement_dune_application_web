@@ -3,7 +3,6 @@ from datetime import date
 import pytest
 from app import db
 from app.models import (
-    Affectation_Hebergement,
     Appartenir,
     Festival,
     Gerer,
@@ -14,6 +13,7 @@ from app.models import (
     Organiser,
     Role,
     Utilisateur,
+    habiter,
 )
 
 
@@ -150,7 +150,7 @@ def test_hebergement_modification_rejects_capacity_below_daily_assignments(
         member_id = member.id_membre
         db.session.add(Appartenir(member_id, 1))
         db.session.add(
-            Affectation_Hebergement(1, 1, date(2026, 11, 17))
+            habiter(1, 1, date(2026, 11, 20))
         )
         db.session.commit()
 
@@ -170,10 +170,9 @@ def test_hebergement_modification_rejects_capacity_below_daily_assignments(
     finally:
         with client.application.app_context():
             db.session.execute(
-                db.delete(Affectation_Hebergement).where(
-                    Affectation_Hebergement.id_groupe == 1,
-                    Affectation_Hebergement.date_hebergement
-                    == date(2026, 11, 17),
+                db.delete(habiter).where(
+                    habiter.id_groupe == 1,
+                    habiter.date_hebergement == date(2026, 11, 20),
                 )
             )
             db.session.execute(

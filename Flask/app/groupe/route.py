@@ -3,11 +3,11 @@ from flask_login import current_user, login_required
 
 from ..app import db
 from ..models import (
-    Affectation_Hebergement,
     Appartenir,
     Evenement,
     Gerer,
     Groupe,
+    habiter,
     Membre,
     Se_produire,
 )
@@ -30,9 +30,9 @@ def get_affectations_hebergement(groupes):
         return []
 
     return db.session.execute(
-        db.select(Affectation_Hebergement)
-        .where(Affectation_Hebergement.id_groupe.in_(id_groupes))
-        .order_by(Affectation_Hebergement.date_hebergement)
+        db.select(habiter)
+        .where(habiter.id_groupe.in_(id_groupes))
+        .order_by(habiter.date_hebergement)
     ).scalars().all()
 
 

@@ -3,7 +3,7 @@ from hashlib import sha256
 from app import app, db
 from app.models import *
 from datetime import date, datetime, time
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 
 
 def inserer_groupe():
@@ -312,6 +312,10 @@ def ajout_utilisateur():
           utilisateur6= Utilisateur('groupe', sha256('mdp1234'.encode()).hexdigest(), 3)
           utilisateur7= Utilisateur('utilisateur', sha256('mdp1234'.encode()).hexdigest(), 4)
           utilisateur8= Utilisateur('user', sha256('mdp1234'.encode()).hexdigest(), 4)
+          utilisateur9= Utilisateur('EsusBeat', sha256('mdp1234'.encode()).hexdigest(), 3)
+          utilisateur10= Utilisateur('Benoisette', sha256('mdp1234'.encode()).hexdigest(), 3)
+          utilisateur11= Utilisateur('ElectroEVan', sha256('mdp1234'.encode()).hexdigest(), 3)
+          utilisateur12= Utilisateur('CybeRaph', sha256('mdp1234'.encode()).hexdigest(), 3)
           try:
                db.session.add(utilisateur1)
                db.session.add(utilisateur2)
@@ -321,6 +325,10 @@ def ajout_utilisateur():
                db.session.add(utilisateur6)
                db.session.add(utilisateur7)
                db.session.add(utilisateur8)
+               db.session.add(utilisateur9)
+               db.session.add(utilisateur10)
+               db.session.add(utilisateur11)
+               db.session.add(utilisateur12)
                db.session.commit()
           except Exception as e:
                db.session.rollback()
@@ -387,21 +395,17 @@ def ajout_hebergement():
 def ajout_habiter():
      with app.app_context():
           db.session.execute(delete(habiter))
+          db.session.add_all([
+               habiter(1, 1, date(2026, 11, 17)),
+               habiter(1, 1, date(2026, 11, 18)),
+               habiter(2, 2, date(2026, 12, 1)),
+               habiter(2, 2, date(2026, 12, 2)),
+               habiter(3, 3, date(2026, 12, 10)),
+               habiter(3, 3, date(2026, 12, 11)),
+               habiter(4, 4, date(2026, 11, 19)),
+          ])
           db.session.commit()
-          habiter1 = habiter(1, 1)
-          habiter2 = habiter(2, 2)
-          habiter3 = habiter(3, 3)
-          habiter4 = habiter(4, 4)
-          try:
-               db.session.add(habiter1)
-               db.session.add(habiter2)
-               db.session.add(habiter3)
-               db.session.add(habiter4)
-               db.session.commit()
-          except Exception as e:
-               db.session.rollback()
-               print("Erreur lors de l'insertion des habiter : ", e)
-          print("Tout les habiter ont été implémentés dans la BD")
+          print("Toutes les lignes habiter ont été implémentées dans la BD")
 
 def ajout_participer():
      with app.app_context():
@@ -610,10 +614,10 @@ def ajout_gerer():
         db.session.execute(delete(Gerer))
         db.session.commit()
 
-        gerer1 = Gerer(3, 'raphael.lebihan37@gmail.com')
-        gerer2 = Gerer(1, 'evan.fevrier1310@gmail.com')
-        gerer3 = Gerer(2, 'esuscrouet@gmail.com')
-        gerer4 = Gerer(4, 'benoit.desard.sco@gmail.com')
+        gerer1 = Gerer(1, 'ElectroEVan')
+        gerer2 = Gerer(2, 'EsusBeat')
+        gerer3 = Gerer(3,'CybeRaph')
+        gerer4 = Gerer(4, 'Benoisette')
 
         try:
             db.session.add(gerer1)
