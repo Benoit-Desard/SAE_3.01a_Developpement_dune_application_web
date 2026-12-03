@@ -11,6 +11,11 @@ def test_artists_route_is_accessible(client):
     assert client.get("/Accueilartistes/").status_code == 200
 
 
+def test_group_detail_route_handles_existing_and_missing_groups(client):
+    assert client.get("/groupes/1/").status_code == 200
+    assert client.get("/groupes/999999/").status_code == 404
+
+
 def test_favorite_action_requires_authentication(client):
     response = client.post("/groupe/1/favoris/")
     assert response.status_code == 302

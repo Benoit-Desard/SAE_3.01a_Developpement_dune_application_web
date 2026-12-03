@@ -1,6 +1,59 @@
+from datetime import date
+
 import pytest
 from app import db
-from app.models import Festival, Groupe, Hebergement, Lieu, Organiser, Utilisateur
+from app.models import (
+    Affectation_Hebergement,
+    Appartenir,
+    Festival,
+    Gerer,
+    Groupe,
+    Hebergement,
+    Lieu,
+    Membre,
+    Organiser,
+    Role,
+    Utilisateur,
+)
+
+
+@pytest.fixture(autouse=True)
+def authenticate_as_administrator(client):
+    with client.application.app_context():
+        administrator = db.session.execute(
+            db.select(Utilisateur).where(Utilisateur.id_role == 1)
+        ).scalars().first()
+        assert administrator is not None
+        email = administrator.email_user
+
+    with client.session_transaction() as session:
+        session["_user_id"] = email
+        session["_fresh"] = True
+
+
+def test_administrator_routes_reject_anonymous_users(client):
+    with client.session_transaction() as session:
+        session.clear()
+
+    response = client.get("/administrateur/")
+
+    assert response.status_code == 302
+    assert "/connexion/" in response.headers["Location"]
+
+
+def test_administrator_routes_reject_non_administrators(client):
+    with client.application.app_context():
+        organizer = db.session.execute(
+            db.select(Utilisateur).where(Utilisateur.id_role == 2)
+        ).scalars().first()
+        assert organizer is not None
+        email = organizer.email_user
+
+    with client.session_transaction() as session:
+        session["_user_id"] = email
+        session["_fresh"] = True
+
+    assert client.get("/administrateur/").status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -83,6 +136,52 @@ def test_hebergement_creation_rejects_invalid_capacity(client):
     )
 
     assert response.status_code == 200
+
+
+def test_hebergement_modification_rejects_capacity_below_daily_assignments(
+    client,
+):
+    with client.application.app_context():
+        accommodation = db.session.get(Hebergement, 1)
+        original_capacity = accommodation.capacite_max
+        member = Membre(None, "Temporary", "Member", "Test")
+        db.session.add(member)
+        db.session.flush()
+        member_id = member.id_membre
+        db.session.add(Appartenir(member_id, 1))
+        db.session.add(
+            Affectation_Hebergement(1, 1, date(2026, 11, 17))
+        )
+        db.session.commit()
+
+    try:
+        response = client.post(
+            "/administrateur/hebergements/modifier/1/",
+            data={
+                "nom_hebergement": "Capacité test",
+                "adresse_hebergement": "Adresse test",
+                "capacite_max": "1",
+            },
+        )
+
+        assert response.status_code == 200
+        with client.application.app_context():
+            assert db.session.get(Hebergement, 1).capacite_max == original_capacity
+    finally:
+        with client.application.app_context():
+            db.session.execute(
+                db.delete(Affectation_Hebergement).where(
+                    Affectation_Hebergement.id_groupe == 1,
+                    Affectation_Hebergement.date_hebergement
+                    == date(2026, 11, 17),
+                )
+            )
+            db.session.execute(
+                db.delete(Appartenir).where(Appartenir.id_membre == member_id)
+            )
+            db.session.delete(db.session.get(Membre, member_id))
+            db.session.get(Hebergement, 1).capacite_max = original_capacity
+            db.session.commit()
 
 
 def test_festival_creation_rejects_invalid_date(client):
@@ -800,6 +899,260 @@ def test_festival_remains_when_delete_commit_fails(client, monkeypatch):
     assert response.status_code == 302
     with client.application.app_context():
         assert db.session.get(Festival, 1) is not None
+
+
+def test_administrator_can_create_a_representative_group(client):
+    email = "functional-group-representative@example.com"
+    with client.application.app_context():
+        db.session.add(Utilisateur(email, "test-password", 4))
+        db.session.commit()
+
+    try:
+        assert client.get(
+            f"/administrateur/utilisateurs/ajouter-representant/{email}"
+        ).status_code == 200
+        invalid = client.post(
+            f"/administrateur/utilisateurs/ajouter-representant/{email}",
+            data={"nom_groupe": " "},
+        )
+        assert invalid.status_code == 200
+
+        response = client.post(
+            f"/administrateur/utilisateurs/ajouter-representant/{email}",
+            data={
+                "nom_groupe": "Temporary representative group",
+                "email_groupe": "group@example.com",
+                "description_groupe": "Temporary group",
+            },
+        )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            user = db.session.get(Utilisateur, email)
+            assert user.id_role == 3
+            assert db.session.execute(
+                db.select(Gerer).where(Gerer.email_user == email)
+            ).scalars().first() is not None
+    finally:
+        with client.application.app_context():
+            group_ids = db.session.execute(
+                db.select(Gerer.id_groupe).where(Gerer.email_user == email)
+            ).scalars().all()
+            db.session.execute(db.delete(Gerer).where(Gerer.email_user == email))
+            for group_id in group_ids:
+                group = db.session.get(Groupe, group_id)
+                if group:
+                    db.session.delete(group)
+            user = db.session.get(Utilisateur, email)
+            if user:
+                user.id_role = 4
+                db.session.delete(user)
+            db.session.commit()
+
+
+@pytest.mark.parametrize(
+    ("email", "role"),
+    [
+        ("missing-representative@example.com", None),
+        ("functional-organizer-representative@example.com", 2),
+    ],
+)
+def test_administrator_rejects_invalid_group_representatives(
+    client, email, role
+):
+    if role is not None:
+        with client.application.app_context():
+            db.session.add(Utilisateur(email, "test-password", role))
+            db.session.commit()
+
+    try:
+        response = client.get(
+            f"/administrateur/utilisateurs/ajouter-representant/{email}"
+        )
+        assert response.status_code == 302
+    finally:
+        if role is not None:
+            with client.application.app_context():
+                user = db.session.get(Utilisateur, email)
+                if user:
+                    db.session.delete(user)
+                    db.session.commit()
+
+
+def test_deleting_last_group_restores_representative_role(client):
+    email = "functional-group-owner@example.com"
+    with client.application.app_context():
+        user = Utilisateur(email, "test-password", 3)
+        group = Groupe(None, "Temporary owned group", email, "", "", "", "")
+        db.session.add_all([user, group])
+        db.session.flush()
+        group_id = group.id_groupe
+        db.session.add(Gerer(group_id, email))
+        db.session.commit()
+
+    try:
+        response = client.post(
+            f"/administrateur/groupes/supprimer/{group_id}/"
+        )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(Groupe, group_id) is None
+            assert db.session.get(Utilisateur, email).id_role == 4
+    finally:
+        with client.application.app_context():
+            db.session.execute(db.delete(Gerer).where(Gerer.email_user == email))
+            group = db.session.get(Groupe, group_id)
+            if group:
+                db.session.delete(group)
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
+            db.session.commit()
+
+
+def test_deleting_one_of_multiple_groups_keeps_representative_role(client):
+    email = "functional-multiple-groups@example.com"
+    with client.application.app_context():
+        user = Utilisateur(email, "test-password", 3)
+        groups = [
+            Groupe(None, "Temporary group one", email, "", "", "", ""),
+            Groupe(None, "Temporary group two", email, "", "", "", ""),
+        ]
+        db.session.add(user)
+        db.session.add_all(groups)
+        db.session.flush()
+        group_ids = [group.id_groupe for group in groups]
+        db.session.add_all(Gerer(group_id, email) for group_id in group_ids)
+        db.session.commit()
+
+    try:
+        response = client.post(
+            f"/administrateur/groupes/supprimer/{group_ids[0]}/"
+        )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(Utilisateur, email).id_role == 3
+            assert db.session.get(Groupe, group_ids[1]) is not None
+    finally:
+        with client.application.app_context():
+            db.session.execute(db.delete(Gerer).where(Gerer.email_user == email))
+            for group_id in group_ids:
+                group = db.session.get(Groupe, group_id)
+                if group:
+                    db.session.delete(group)
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
+            db.session.commit()
+
+
+def test_adding_representative_handles_missing_group_role(client, monkeypatch):
+    from types import SimpleNamespace
+
+    email = "functional-missing-group-role@example.com"
+    with client.application.app_context():
+        db.session.add(Utilisateur(email, "test-password", 4))
+        db.session.commit()
+
+    execute = db.session.execute
+
+    def hide_group_role(statement, *args, **kwargs):
+        if statement.column_descriptions[0].get("entity") is Role:
+            return SimpleNamespace(scalar_one_or_none=lambda: None)
+        return execute(statement, *args, **kwargs)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(db.session, "execute", hide_group_role)
+            response = client.post(
+                f"/administrateur/utilisateurs/ajouter-representant/{email}",
+                data={"nom_groupe": "Group role unavailable"},
+            )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(Utilisateur, email).id_role == 4
+    finally:
+        with client.application.app_context():
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
+            db.session.commit()
+
+
+def test_adding_representative_rolls_back_on_commit_failure(client, monkeypatch):
+    email = "functional-failed-group-role@example.com"
+    with client.application.app_context():
+        db.session.add(Utilisateur(email, "test-password", 4))
+        db.session.commit()
+
+    def fail_commit():
+        raise RuntimeError("simulated commit failure")
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(db.session, "commit", fail_commit)
+            response = client.post(
+                f"/administrateur/utilisateurs/ajouter-representant/{email}",
+                data={"nom_groupe": "Failed representative group"},
+            )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(Utilisateur, email).id_role == 4
+            assert db.session.execute(
+                db.select(Gerer).where(Gerer.email_user == email)
+            ).scalars().all() == []
+    finally:
+        with client.application.app_context():
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
+            db.session.commit()
+
+
+def test_deleting_group_handles_missing_user_role(client, monkeypatch):
+    from types import SimpleNamespace
+
+    email = "functional-missing-user-role@example.com"
+    with client.application.app_context():
+        user = Utilisateur(email, "test-password", 3)
+        group = Groupe(None, "Group with missing user role", email, "", "", "", "")
+        db.session.add_all([user, group])
+        db.session.flush()
+        group_id = group.id_groupe
+        db.session.add(Gerer(group_id, email))
+        db.session.commit()
+
+    execute = db.session.execute
+
+    def hide_user_role(statement, *args, **kwargs):
+        if statement.column_descriptions[0].get("entity") is Role:
+            return SimpleNamespace(scalar_one_or_none=lambda: None)
+        return execute(statement, *args, **kwargs)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(db.session, "execute", hide_user_role)
+            response = client.post(
+                f"/administrateur/groupes/supprimer/{group_id}/"
+            )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(Groupe, group_id) is not None
+    finally:
+        with client.application.app_context():
+            db.session.execute(db.delete(Gerer).where(Gerer.email_user == email))
+            group = db.session.get(Groupe, group_id)
+            if group:
+                db.session.delete(group)
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
+            db.session.commit()
 
 
 def test_place_creation_rolls_back_when_commit_fails(client, monkeypatch):

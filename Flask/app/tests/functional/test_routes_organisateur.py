@@ -1,10 +1,14 @@
 import pytest
 from datetime import date, datetime, time
 from flask import session
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app import db
 from app.models import (
+    Affectation_Hebergement,
+    Appartenir,
     Hebergement,
     Groupe,
+    Membre,
     Organiser,
     Participer,
     Se_derouler,
@@ -14,7 +18,9 @@ from app.models import (
 
 from app.models import Billet, Evenement, Festival, Se_produire
 from app.organisateur.routes import (
+    dateEtMinutesPlanning,
     dureeEnMinutes,
+    evenementDansPlageHoraire,
     festivalLePlusRecent,
     getFestivalsOrganisateur,
     getFestivalActuel,
@@ -60,6 +66,68 @@ def test_organizer_pages_are_accessible_to_organizer(client, path):
         session["_fresh"] = True
 
     assert client.get(path).status_code == 200
+
+
+def test_organizer_accommodation_page_recovers_from_invalid_and_out_of_range_dates(
+    client,
+):
+    client = _organizer_client(client)
+
+    invalid = client.get(
+        "/organisateur/hebergements/attribution/?date=not-a-date"
+    )
+    outside_festival = client.get(
+        "/organisateur/hebergements/attribution/?date=2026-11-16"
+    )
+
+    assert invalid.status_code == outside_festival.status_code == 200
+
+
+def test_organizer_rejects_events_outside_festival_schedule(client):
+    client = _organizer_client(client)
+    create_response = client.post(
+        "/organisateur/evenements/ajouter/",
+        data={
+            "nom_evenement": "Event before festival hours",
+            "date_debut_evenement": "2026-11-17 07:00:00",
+            "duree": "01:00",
+            "id_lieu": "1",
+        },
+    )
+    modify_response = client.post(
+        "/organisateur/evenements/modifier/1/",
+        data={
+            "nom_evenement": "Event outside festival dates",
+            "date_debut_evenement": "2026-11-16 18:00:00",
+            "duree": "01:00",
+            "id_lieu": "1",
+        },
+    )
+
+    assert create_response.status_code == modify_response.status_code == 200
+
+
+def test_planning_helpers_handle_early_morning_and_festival_boundaries(client):
+    with client.application.app_context():
+        festival = db.session.get(Festival, 1)
+
+    assert dateEtMinutesPlanning(datetime(2026, 11, 18, 2)) == (
+        date(2026, 11, 17),
+        1080,
+    )
+    assert evenementDansPlageHoraire(None, time(1), festival)
+    assert evenementDansPlageHoraire(
+        datetime(2026, 11, 18, 2), time(2), festival
+    )
+    assert not evenementDansPlageHoraire(
+        datetime(2026, 11, 17, 7), time(1), festival
+    )
+    assert not evenementDansPlageHoraire(
+        datetime(2026, 11, 16, 12), time(1), festival
+    )
+    assert not evenementDansPlageHoraire(
+        datetime(2026, 11, 21, 12), time(1), festival
+    )
 
 
 @pytest.mark.parametrize(
@@ -231,6 +299,54 @@ def _organizer_client(client):
         session["_fresh"] = True
         session["festival_actif_id"] = 1
     return client
+
+
+@pytest.fixture
+def daily_allocation_client(client):
+    client = _organizer_client(client)
+    date_hebergement = date(2026, 11, 17)
+    with client.application.app_context():
+        existing_daily = db.session.execute(
+            db.select(Affectation_Hebergement).where(
+                Affectation_Hebergement.date_hebergement == date_hebergement
+            )
+        ).scalars().all()
+        daily_values = [
+            (
+                assignment.id_groupe,
+                assignment.id_hebergement,
+                assignment.date_hebergement,
+            )
+            for assignment in existing_daily
+        ]
+        for assignment in existing_daily:
+            db.session.delete(assignment)
+
+        legacy = db.session.get(habiter, (1, 1))
+        had_legacy_assignment = legacy is not None
+        if legacy:
+            db.session.delete(legacy)
+        db.session.commit()
+
+    yield client, date_hebergement
+
+    with client.application.app_context():
+        assignments = db.session.execute(
+            db.select(Affectation_Hebergement).where(
+                Affectation_Hebergement.date_hebergement == date_hebergement
+            )
+        ).scalars().all()
+        for assignment in assignments:
+            db.session.delete(assignment)
+        for group_id, accommodation_id, assigned_date in daily_values:
+            db.session.add(
+                Affectation_Hebergement(
+                    group_id, accommodation_id, assigned_date
+                )
+            )
+        if had_legacy_assignment and db.session.get(habiter, (1, 1)) is None:
+            db.session.add(habiter(1, 1))
+        db.session.commit()
 
 
 def test_organizer_actions_without_assigned_festival_are_blocked(client):
@@ -436,10 +552,27 @@ def test_organizer_rejects_missing_planning_data(client):
     assert response.status_code == 400
 
 
+def test_organizer_rejects_invalid_planning_date(client):
+    response = _organizer_client(client).post(
+        "/organisateur/planning/deplacer/",
+        json={
+            "id_evenement": 1,
+            "minutes_debut": 60,
+            "date_iso": "not-a-date",
+        },
+    )
+
+    assert response.status_code == 400
+
+
 def test_organizer_rejects_unknown_planning_event(client):
     response = _organizer_client(client).post(
         "/organisateur/planning/deplacer/",
-        json={"id_evenement": 999999, "minutes_debut": 60},
+        json={
+            "id_evenement": 999999,
+            "minutes_debut": 60,
+            "date_iso": "2026-11-17",
+        },
     )
 
     assert response.status_code == 404
@@ -449,7 +582,11 @@ def test_organizer_rejects_unknown_planning_event(client):
 def test_organizer_rejects_planning_outside_day(client, minutes):
     response = _organizer_client(client).post(
         "/organisateur/planning/deplacer/",
-        json={"id_evenement": 1, "minutes_debut": minutes},
+        json={
+            "id_evenement": 1,
+            "minutes_debut": minutes,
+            "date_iso": "2026-11-17",
+        },
     )
 
     assert response.status_code == 400
@@ -464,7 +601,11 @@ def test_organizer_can_move_event_in_planning(client):
     try:
         response = client.post(
             "/organisateur/planning/deplacer/",
-            json={"id_evenement": 1, "minutes_debut": 600},
+            json={
+                "id_evenement": 1,
+                "minutes_debut": 600,
+                "date_iso": "2026-11-17",
+            },
         )
         assert response.status_code == 200
         assert response.get_json()["ok"] is True
@@ -485,7 +626,11 @@ def test_organizer_rejects_event_before_festival_start(client):
     try:
         response = client.post(
             "/organisateur/planning/deplacer/",
-            json={"id_evenement": 1, "minutes_debut": 600},
+            json={
+                "id_evenement": 1,
+                "minutes_debut": 600,
+                "date_iso": "2026-11-16",
+            },
         )
         assert response.status_code == 400
     finally:
@@ -505,7 +650,11 @@ def test_organizer_rejects_event_after_festival_end(client):
     try:
         response = client.post(
             "/organisateur/planning/deplacer/",
-            json={"id_evenement": 1, "minutes_debut": 600},
+            json={
+                "id_evenement": 1,
+                "minutes_debut": 600,
+                "date_iso": "2026-11-21",
+            },
         )
         assert response.status_code == 400
     finally:
@@ -525,7 +674,11 @@ def test_organizer_rejects_planning_overlap(client):
     try:
         response = client.post(
             "/organisateur/planning/deplacer/",
-            json={"id_evenement": 1, "minutes_debut": 1140},
+            json={
+                "id_evenement": 1,
+                "minutes_debut": 720,
+                "date_iso": "2026-11-17",
+            },
         )
         assert response.status_code == 409
     finally:
@@ -547,7 +700,11 @@ def test_organizer_rejects_group_overlap_at_different_venues(client):
     try:
         response = client.post(
             "/organisateur/planning/deplacer/",
-            json={"id_evenement": 1, "minutes_debut": 1140},
+            json={
+                "id_evenement": 1,
+                "minutes_debut": 720,
+                "date_iso": "2026-11-17",
+            },
         )
         assert response.status_code == 409
         assert "groupe joue déjà" in response.get_json()["message"]
@@ -571,7 +728,11 @@ def test_organizer_planning_move_returns_server_error_on_commit_failure(
     monkeypatch.setattr(db.session, "commit", fail_commit)
     response = _organizer_client(client).post(
         "/organisateur/planning/deplacer/",
-        json={"id_evenement": 1, "minutes_debut": 600},
+        json={
+            "id_evenement": 1,
+            "minutes_debut": 600,
+            "date_iso": "2026-11-17",
+        },
     )
 
     assert response.status_code == 500
@@ -591,7 +752,11 @@ def test_organizer_planning_ignores_unscheduled_other_events(client):
     try:
         response = client.post(
             "/organisateur/planning/deplacer/",
-            json={"id_evenement": 1, "minutes_debut": 600},
+            json={
+                "id_evenement": 1,
+                "minutes_debut": 600,
+                "date_iso": "2026-11-17",
+            },
         )
         assert response.status_code == 200
         assert response.get_json()["ok"] is True
@@ -796,17 +961,36 @@ def test_organizer_can_delete_temporary_ticket(client):
 def test_organizer_ticket_remains_when_delete_commit_fails(
     client, monkeypatch
 ):
+    email = "functional-organizer-ticket@example.com"
+    with client.application.app_context():
+        db.session.add(Utilisateur(email, "test-password", 2))
+        ticket = Billet(None, 1, email)
+        db.session.add(ticket)
+        db.session.commit()
+        ticket_id = ticket.id_billet
+
     def fail_commit():
         raise RuntimeError("simulated commit failure")
 
-    monkeypatch.setattr(db.session, "commit", fail_commit)
-    response = _organizer_client(client).post(
-        "/organisateur/billets/supprimer/5/"
-    )
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(db.session, "commit", fail_commit)
+            response = _organizer_client(client).post(
+                f"/organisateur/billets/supprimer/{ticket_id}/"
+            )
 
-    assert response.status_code == 302
-    with client.application.app_context():
-        assert db.session.get(Billet, 5) is not None
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(Billet, ticket_id) is not None
+    finally:
+        with client.application.app_context():
+            ticket = db.session.get(Billet, ticket_id)
+            if ticket:
+                db.session.delete(ticket)
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
+            db.session.commit()
 
 
 @pytest.mark.parametrize(
@@ -820,15 +1004,233 @@ def test_organizer_rejects_invalid_attribution(client, path):
     assert _organizer_client(client).post(path, data={}).status_code == 302
 
 
-def test_organizer_can_assign_and_remove_accommodation(client):
-    client = _organizer_client(client)
-    data = {"id_groupe": 1, "id_hebergement": 4}
+def test_organizer_can_remove_legacy_accommodation(client):
+    try:
+        response = _organizer_client(client).post(
+            "/organisateur/hebergements/retirer/",
+            data={"id_groupe": 1, "id_hebergement": 1},
+        )
 
-    add_response = client.post("/organisateur/hebergements/attribuer/", data=data)
-    remove_response = client.post("/organisateur/hebergements/retirer/", data=data)
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(habiter, (1, 1)) is None
+    finally:
+        with client.application.app_context():
+            if db.session.get(habiter, (1, 1)) is None:
+                db.session.add(habiter(1, 1))
+            db.session.commit()
 
-    assert add_response.status_code == 302
-    assert remove_response.status_code == 302
+
+def test_organizer_can_assign_and_remove_daily_accommodation(
+    daily_allocation_client,
+):
+    client, assigned_date = daily_allocation_client
+    data = {
+        "id_groupe": 1,
+        "id_hebergement": 1,
+        "date_hebergement": assigned_date.isoformat(),
+    }
+
+    assigned = client.post(
+        "/organisateur/hebergements/attribuer/", data=data
+    )
+    with client.application.app_context():
+        assert db.session.get(
+            Affectation_Hebergement, (1, assigned_date)
+        ) is not None
+    assert client.get(
+        f"/organisateur/hebergements/attribution/?date={assigned_date.isoformat()}"
+    ).status_code == 200
+
+    removed = client.post("/organisateur/hebergements/retirer/", data=data)
+
+    assert assigned.status_code == removed.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(
+            Affectation_Hebergement, (1, assigned_date)
+        ) is None
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {
+            "id_groupe": 1,
+            "id_hebergement": 1,
+            "date_hebergement": "invalid",
+        },
+        {
+            "id_groupe": 999999,
+            "id_hebergement": 1,
+            "date_hebergement": "2026-11-17",
+        },
+        {
+            "id_groupe": 1,
+            "id_hebergement": 1,
+            "date_hebergement": "2026-11-16",
+        },
+        {
+            "id_groupe": 1,
+            "id_hebergement": 2,
+            "date_hebergement": "2026-11-17",
+        },
+    ],
+)
+def test_organizer_rejects_invalid_daily_accommodation_assignments(
+    daily_allocation_client, data
+):
+    client, _ = daily_allocation_client
+
+    response = client.post("/organisateur/hebergements/attribuer/", data=data)
+
+    assert response.status_code == 302
+
+
+def test_organizer_rejects_duplicate_daily_accommodation_assignment(
+    daily_allocation_client,
+):
+    client, assigned_date = daily_allocation_client
+    with client.application.app_context():
+        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.commit()
+
+    response = client.post(
+        "/organisateur/hebergements/attribuer/",
+        data={
+            "id_groupe": 1,
+            "id_hebergement": 1,
+            "date_hebergement": assigned_date.isoformat(),
+        },
+    )
+
+    assert response.status_code == 302
+
+
+def test_organizer_rejects_daily_assignment_over_capacity(
+    daily_allocation_client,
+):
+    client, assigned_date = daily_allocation_client
+    with client.application.app_context():
+        accommodation = db.session.get(Hebergement, 1)
+        original_capacity = accommodation.capacite_max
+        accommodation.capacite_max = 1
+        db.session.add(Affectation_Hebergement(4, 1, assigned_date))
+        db.session.commit()
+
+    try:
+        response = client.post(
+            "/organisateur/hebergements/attribuer/",
+            data={
+                "id_groupe": 1,
+                "id_hebergement": 1,
+                "date_hebergement": assigned_date.isoformat(),
+            },
+        )
+
+        assert response.status_code == 302
+        with client.application.app_context():
+            assert db.session.get(
+                Affectation_Hebergement, (1, assigned_date)
+            ) is None
+    finally:
+        with client.application.app_context():
+            db.session.get(Hebergement, 1).capacite_max = original_capacity
+            db.session.commit()
+
+
+@pytest.mark.parametrize("error_type", ["integrity", "database"])
+def test_daily_accommodation_assignment_rolls_back_on_commit_failure(
+    daily_allocation_client, monkeypatch, error_type
+):
+    client, assigned_date = daily_allocation_client
+
+    def fail_commit():
+        if error_type == "integrity":
+            raise IntegrityError("statement", {}, Exception("duplicate"))
+        raise SQLAlchemyError("simulated failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db.session, "commit", fail_commit)
+        response = client.post(
+            "/organisateur/hebergements/attribuer/",
+            data={
+                "id_groupe": 1,
+                "id_hebergement": 1,
+                "date_hebergement": assigned_date.isoformat(),
+            },
+        )
+
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(
+            Affectation_Hebergement, (1, assigned_date)
+        ) is None
+
+
+def test_organizer_daily_accommodation_removal_rejects_mismatched_hebergement(
+    daily_allocation_client,
+):
+    client, assigned_date = daily_allocation_client
+    with client.application.app_context():
+        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.commit()
+
+    response = client.post(
+        "/organisateur/hebergements/retirer/",
+        data={
+            "id_groupe": 1,
+            "id_hebergement": 2,
+            "date_hebergement": assigned_date.isoformat(),
+        },
+    )
+
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(
+            Affectation_Hebergement, (1, assigned_date)
+        ) is not None
+
+
+def test_organizer_daily_accommodation_removal_rolls_back_on_commit_failure(
+    daily_allocation_client, monkeypatch
+):
+    client, assigned_date = daily_allocation_client
+    with client.application.app_context():
+        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.commit()
+
+    def fail_commit():
+        raise SQLAlchemyError("simulated failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db.session, "commit", fail_commit)
+        response = client.post(
+            "/organisateur/hebergements/retirer/",
+            data={
+                "id_groupe": 1,
+                "id_hebergement": 1,
+                "date_hebergement": assigned_date.isoformat(),
+            },
+        )
+
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(
+            Affectation_Hebergement, (1, assigned_date)
+        ) is not None
+
+
+def test_organizer_daily_accommodation_removal_rejects_invalid_date(client):
+    response = _organizer_client(client).post(
+        "/organisateur/hebergements/retirer/",
+        data={
+            "id_groupe": 1,
+            "id_hebergement": 1,
+            "date_hebergement": "invalid",
+        },
+    )
+
+    assert response.status_code == 302
 
 
 def test_organizer_rejects_accommodation_assignment_over_capacity(client):
@@ -853,6 +1255,89 @@ def test_organizer_rejects_accommodation_assignment_over_capacity(client):
             db.session.commit()
 
 
+def test_organizer_daily_assignment_rejects_capacity_reduction(
+    daily_allocation_client,
+):
+    client, assigned_date = daily_allocation_client
+    with client.application.app_context():
+        member_id = (
+            db.session.execute(db.select(db.func.max(Membre.id_membre))).scalar()
+            or 0
+        ) + 1
+        db.session.add(Membre(member_id, "Temporary", "Member", "Guitar"))
+        db.session.flush()
+        db.session.add(Appartenir(member_id, 1))
+        db.session.add(Affectation_Hebergement(1, 1, assigned_date))
+        db.session.commit()
+
+    try:
+        response = client.post(
+            "/organisateur/hebergements/modifier/1/",
+            data={
+                "nom_hebergement": "Capacity remains unchanged",
+                "adresse_hebergement": "Temporary address",
+                "capacite_max": "1",
+            },
+        )
+
+        assert response.status_code == 200
+        with client.application.app_context():
+            assert db.session.get(Hebergement, 1).capacite_max != 1
+    finally:
+        with client.application.app_context():
+            db.session.execute(
+                db.delete(Appartenir).where(Appartenir.id_membre == member_id)
+            )
+            member = db.session.get(Membre, member_id)
+            if member:
+                db.session.delete(member)
+            db.session.commit()
+
+
+def test_organizer_blocks_daily_assignment_when_legacy_group_assignment_exists(
+    client,
+):
+    response = _organizer_client(client).post(
+        "/organisateur/hebergements/attribuer/",
+        data={
+            "id_groupe": 1,
+            "id_hebergement": 4,
+            "date_hebergement": "2026-11-17",
+        },
+    )
+
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Affectation_Hebergement, (1, date(2026, 11, 17))) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "data"),
+    [
+        (
+            "/organisateur/hebergements/ajouter/",
+            {
+                "nom_hebergement": "Invalid capacity accommodation",
+                "adresse_hebergement": "Temporary address",
+                "capacite_max": "0",
+            },
+        ),
+        (
+            "/organisateur/hebergements/modifier/1/",
+            {
+                "nom_hebergement": "Invalid capacity accommodation",
+                "adresse_hebergement": "Temporary address",
+                "capacite_max": "0",
+            },
+        ),
+    ],
+)
+def test_organizer_rejects_non_positive_accommodation_capacity(client, path, data):
+    response = _organizer_client(client).post(path, data=data)
+
+    assert response.status_code == 200
+
+
 def test_organizer_accommodation_assignment_rolls_back_when_commit_fails(
     client, monkeypatch
 ):
@@ -874,13 +1359,14 @@ def test_organizer_accommodation_assignment_remains_when_removal_fails(
     client, monkeypatch
 ):
     def fail_commit():
-        raise RuntimeError("simulated commit failure")
+        raise SQLAlchemyError("simulated commit failure")
 
-    monkeypatch.setattr(db.session, "commit", fail_commit)
-    response = _organizer_client(client).post(
-        "/organisateur/hebergements/retirer/",
-        data={"id_groupe": 1, "id_hebergement": 1},
-    )
+    with monkeypatch.context() as patch:
+        patch.setattr(db.session, "commit", fail_commit)
+        response = _organizer_client(client).post(
+            "/organisateur/hebergements/retirer/",
+            data={"id_groupe": 1, "id_hebergement": 1},
+        )
 
     assert response.status_code == 302
     with client.application.app_context():

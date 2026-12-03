@@ -25,7 +25,7 @@ def test_invalid_login_is_rejected(client, monkeypatch):
     assert "incorrect" in response.get_data(as_text=True)
 
 
-def test_valid_login_redirects_to_client_area(client, monkeypatch):
+def test_valid_login_redirects_to_homepage(client, monkeypatch):
     user = Utilisateur("user@example.com", "hash", 4)
     monkeypatch.setattr(LoginForm, "get_authenticated_user", lambda form: user)
 
@@ -35,7 +35,7 @@ def test_valid_login_redirects_to_client_area(client, monkeypatch):
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/client/")
+    assert response.headers["Location"].endswith("/accueil/")
 
 
 def test_registration_rejects_existing_email(client, monkeypatch):
@@ -88,10 +88,10 @@ def test_logout_redirects_authenticated_user(client):
 
 
 @pytest.mark.parametrize(
-    ("role", "expected"),
-    [(1, "/accueil/"), (2, "/organisateur/accueil/")],
+    "role",
+    [1, 2, 3, 4],
 )
-def test_login_redirects_by_role(client, monkeypatch, role, expected):
+def test_login_redirects_to_homepage_for_each_role(client, monkeypatch, role):
     user = Utilisateur(f"role{role}@example.com", "hash", role)
     monkeypatch.setattr(LoginForm, "get_authenticated_user", lambda form: user)
 
@@ -101,7 +101,7 @@ def test_login_redirects_by_role(client, monkeypatch, role, expected):
     )
 
     assert response.status_code == 302
-    assert response.headers["Location"].endswith(expected)
+    assert response.headers["Location"].endswith("/accueil/")
 
 
 def test_registration_creates_and_authenticates_new_user(client):
@@ -118,7 +118,7 @@ def test_registration_creates_and_authenticates_new_user(client):
 
     try:
         assert response.status_code == 302
-        assert response.headers["Location"].endswith("/client/")
+        assert response.headers["Location"].endswith("/suggestions/")
     finally:
         with client.application.app_context():
             user = load_user(email)

@@ -1,6 +1,6 @@
 import pytest
 from app import db
-from app.models import Billet, Festival
+from app.models import Billet, Festival, Utilisateur
 
 
 @pytest.mark.parametrize("path", ["/billeterie/", "/billeterie/999999"])
@@ -44,21 +44,16 @@ def test_ticket_purchase_succeeds_for_valid_quantity(client):
 
 
 def test_authenticated_user_can_remove_a_ticket(client):
+    email = "functional-ticket-owner@example.com"
     with client.application.app_context():
-        billet = db.session.execute(
-            db.select(Billet)
-            .where(
-                Billet.id_festival == 1,
-                Billet.email_user == "raphael.lebihan37@gmail.com",
-            )
-            .order_by(Billet.id_billet)
-        ).scalars().first()
+        db.session.add(Utilisateur(email, "test-password", 4))
+        db.session.add(Billet(None, 1, email))
         festival = db.session.get(Festival, 1)
         original_max = festival.nb_billet_max
-        billet_data = (billet.id_billet, billet.id_festival, billet.email_user)
+        db.session.commit()
 
     with client.session_transaction() as session:
-        session["_user_id"] = "raphael.lebihan37@gmail.com"
+        session["_user_id"] = email
         session["_fresh"] = True
 
     try:
@@ -71,8 +66,12 @@ def test_authenticated_user_can_remove_a_ticket(client):
         with client.application.app_context():
             festival = db.session.get(Festival, 1)
             festival.nb_billet_max = original_max
-            if db.session.get(Billet, billet_data[0]) is None:
-                db.session.add(Billet(*billet_data))
+            db.session.execute(
+                db.delete(Billet).where(Billet.email_user == email)
+            )
+            user = db.session.get(Utilisateur, email)
+            if user:
+                db.session.delete(user)
             db.session.commit()
 
 

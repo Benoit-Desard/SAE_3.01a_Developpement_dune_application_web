@@ -5,6 +5,7 @@ import pytest
 
 from app.models import (
     AVOIR_TYPE,
+    Affectation_Hebergement,
     Appartenir,
     Billet,
     Enregistrer_favoris,
@@ -17,6 +18,7 @@ from app.models import (
     Membre,
     Organiser,
     Participer,
+    Preference_Groupe,
     Role,
     Se_derouler,
     Se_preinscrire,
@@ -37,6 +39,10 @@ from app.models import (
         (Membre(2, "Dupont", "Alice", "Guitare"), "Dupont Alice - Guitare"),
         (Appartenir(2, 1), "Appartenir: 2 - 1"),
         (Hebergement(3, "Hôtel", "1 rue Test", 20), "Hôtel - 1 rue Test - Capacité: 20"),
+        (
+            Affectation_Hebergement(1, 3, date(2026, 6, 1)),
+            "Affectation_Hebergement: 1 - 3 - 2026-06-01",
+        ),
         (habiter(1, 3), "habiter: 1 - 3"),
         (
             Festival(4, "Fest Test", date(2026, 6, 1), date(2026, 6, 2), 100, Decimal("12.50")),
@@ -79,3 +85,11 @@ def test_festival_photo_is_optional():
     festival = Festival(1, "Festival", date(2026, 1, 1), date(2026, 1, 2), 10, 5)
 
     assert festival.lienPhoto is None
+
+
+def test_group_preference_initializes_fields():
+    preference = Preference_Groupe(3, "user@example.com", -1)
+
+    assert preference.id_groupe == 3
+    assert preference.email_user == "user@example.com"
+    assert preference.note == -1
