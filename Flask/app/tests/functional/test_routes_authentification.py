@@ -118,7 +118,7 @@ def test_registration_creates_and_authenticates_new_user(client):
 
     try:
         assert response.status_code == 302
-        assert response.headers["Location"].endswith("/suggestions/")
+        assert response.headers["Location"].endswith("/accueil/")
     finally:
         with client.application.app_context():
             user = load_user(email)
