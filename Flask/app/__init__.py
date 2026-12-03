@@ -32,6 +32,7 @@ with app.app_context():
     Base.metadata.create_all(
         db.engine,
         tables=[
+            Affectation_Hebergement.__table__,
             Preference_Style.__table__,
             Preference_Groupe.__table__,
             Cache_Recommandation.__table__,
