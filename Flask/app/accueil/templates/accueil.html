@@ -30,18 +30,8 @@
                         {% if current_user.id_role == 1 %}
                             <div class="containerStylee">
                                 <div class="btnStylee btn-blue">
-                                    <a href="{{ url_for('billeterie.billeterie') }}">
-                                        <i class="fas fa-ticket"></i>La billeterie
-                                    </a>
-                                </div>
-                                <div class="btnStylee btn-blue">
                                     <a href="{{ url_for('administrateur.administrateur_accueil') }}">
                                         <i class="fa-solid fa-gear"></i>Panel de gestion des rôles
-                                    </a>
-                                </div>
-                                <div class="btnStylee btn-blue">
-                                    <a href="{{ url_for('groupe.accueil') }}">
-                                        <i class="fas fa-people-group"></i> Gestion des groupes
                                     </a>
                                 </div>
                                 <div class="btnStylee btn-blue">
