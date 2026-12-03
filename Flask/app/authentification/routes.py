@@ -48,7 +48,7 @@ def inscription():
         db.session.add(user)
         db.session.commit()
         login_user(user)
-        return redirect(url_for("client.accueil"))
+        return redirect(url_for("accueil.accueil"))
 
     return render_template("inscription.html", form=form)
 
