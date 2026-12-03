@@ -53,7 +53,11 @@ def festivalLePlusRecent(festival):
     Returns:
         tuple: Un tuple contenant la date de début, la date de fin et l'ID du festival, utilisé pour le tri.
     """
-    return ( festival.date_debut_festival, festival.date_fin_festival, festival.id_festival)
+    return (
+        festival.date_debut_festival or date.min,
+        festival.date_fin_festival or date.min,
+        festival.id_festival,
+    )
 
 def getFestivalsOrganisateur():
     """
@@ -128,7 +132,7 @@ def dureeEnMinutes(tps):
         return 60
     return tps.hour * 60 + tps.minute
 
-def plageTotaleEvenement(even):
+def plageTotaleEvenement(even, debut=None):
     """
     Calcule la plage horaire totale d'un événement, en tenant compte du montage et du démontage.
     Cette fonction détermine la date et l'heure de début et de fin totales de l'événement,
@@ -143,7 +147,7 @@ def plageTotaleEvenement(even):
             - `datetime`: Date et heure de début totale (avant montage).
             - `datetime`: Date et heure de fin totale (après démontage).
     """
-    debut = even.date_debut_evenement
+    debut = debut or even.date_debut_evenement
     dureeMin = dureeEnMinutes(even.duree)
     fin = debut + timedelta(minutes=dureeMin)
     maxMontage = 0
