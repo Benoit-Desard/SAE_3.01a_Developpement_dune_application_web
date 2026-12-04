@@ -245,10 +245,6 @@ def _recommander_evenements(email_user, festivals):
                 est_style_direct = False
                 id_style = styles_par_id[id_style].id_style_parent
 
-    preferences_groupes = {
-        preference.id_groupe: preference.note
-        for preference in db.session.execute(db.select(Preference_Groupe).where(Preference_Groupe.email_user == email_user)).scalars().all()
-    }
     evenements_candidats = db.session.execute(db.select(Evenement).join(Se_derouler, Se_derouler.id_evenement == Evenement.id_evenement).where(Se_derouler.id_festival.in_(festivals_achetes),Evenement.est_public.is_(True),Evenement.date_debut_evenement.is_not(None),)).scalars().unique().all()
 
     recommandations = []
@@ -261,7 +257,7 @@ def _recommander_evenements(email_user, festivals):
         if not artistes_programmes:
             continue
         scores_artistes = {
-            artiste.id_groupe: calculer_score_groupe(artiste,preferences_styles,preferences_groupes,styles_par_id,)
+            artiste.id_groupe: calculer_score_groupe(artiste, preferences_styles, styles_par_id)
             for artiste in artistes_programmes
         }
         meilleure_pertinence_artiste = max(scores_artistes.values())

@@ -25,7 +25,7 @@ def getCoefStyle(style_id, prefs_styles, styles_dict):
         id_actuel = style_obj.id_style_parent if style_obj else None
     return 1.0
 
-def calculer_score_groupe(groupe, prefs_styles, prefs_groupes, styles_dict):
+def calculer_score_groupe(groupe, prefs_styles, styles_dict):
     styles_groupe = [type.id_style_musical for type in groupe.avoir_type]
     if styles_groupe:
         coeffs = [getCoefStyle(s_id, prefs_styles, styles_dict) for s_id in styles_groupe]
@@ -36,13 +36,6 @@ def calculer_score_groupe(groupe, prefs_styles, prefs_groupes, styles_dict):
     else:
         score = 1.0
 
-    note = prefs_groupes.get(groupe.id_groupe)
-    if note == 0:
-        return -1.0
-    if note == 1:
-        return 100.0
-    if note == -1:
-        score *= 0.5
     return score
 
 def invalider_cache_recommandations(email_user):
@@ -71,10 +64,6 @@ def recommandations(email_user):
         p.id_style_musical: p.coefficient
         for p in db.session.execute(db.select(Preference_Style).where(Preference_Style.email_user == email_user)).scalars().all()
     }
-    prefs_groupes = {
-        p.id_groupe: p.note
-        for p in db.session.execute(db.select(Preference_Groupe).where(Preference_Groupe.email_user == email_user)).scalars().all()
-    }
     favoris_ids = set(db.session.execute(db.select(Enregistrer_favoris.id_groupe).where(Enregistrer_favoris.email_user == email_user)).scalars().all())
     groupes_favoris = db.session.execute(
         db.select(Groupe).where(Groupe.id_groupe.in_(favoris_ids))
@@ -93,7 +82,7 @@ def recommandations(email_user):
     tous_groupes = db.session.execute(db.select(Groupe)).scalars().all()
     scores_groupes = {}
     for g in tous_groupes:
-        score = calculer_score_groupe(g, prefs_styles, prefs_groupes, styles_dict)
+        score = calculer_score_groupe(g, prefs_styles, styles_dict)
         if score > 0:
             scores_groupes[g.id_groupe] = score
     # On exclut les favoris uniquement de la liste des groupes recommandés à afficher

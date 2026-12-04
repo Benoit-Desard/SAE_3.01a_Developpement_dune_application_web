@@ -17,7 +17,6 @@ from app.models import (
     Membre,
     Organiser,
     Participer,
-    Preference_Groupe,
     Role,
     Se_derouler,
     Se_preinscrire,
@@ -83,11 +82,3 @@ def test_festival_photo_is_optional():
     festival = Festival(1, "Festival", date(2026, 1, 1), date(2026, 1, 2), 10, 5)
 
     assert festival.lienPhoto is None
-
-
-def test_group_preference_initializes_fields():
-    preference = Preference_Groupe(3, "user@example.com", -1)
-
-    assert preference.id_groupe == 3
-    assert preference.email_user == "user@example.com"
-    assert preference.note == -1

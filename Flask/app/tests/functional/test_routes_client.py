@@ -5,13 +5,13 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import db
 from app.models import (
+    AVOIR_TYPE,
     Billet,
     Cache_Recommandation,
     Enregistrer_favoris,
     Evenement,
     Festival,
     Groupe,
-    Preference_Groupe,
     Preference_Style,
     Se_derouler,
     Se_preinscrire,
@@ -30,7 +30,6 @@ def client_user(client):
         if existing:
             for model in (
                 Preference_Style,
-                Preference_Groupe,
                 Se_preinscrire,
                 Cache_Recommandation,
                 Enregistrer_favoris,
@@ -56,11 +55,6 @@ def client_user(client):
         )
         db.session.execute(
             db.delete(Se_preinscrire).where(Se_preinscrire.email_user == email)
-        )
-        db.session.execute(
-            db.delete(Preference_Groupe).where(
-                Preference_Groupe.email_user == email
-            )
         )
         db.session.execute(
             db.delete(Cache_Recommandation).where(
@@ -252,44 +246,117 @@ def test_event_recommendations_skip_events_without_artists(
             db.session.commit()
 
 
-def test_event_recommendations_skip_non_favorite_groups_rated_unfavorably(
+def test_event_recommendations_skip_events_without_relevance(
     client, client_user
 ):
     with client.application.app_context():
         festival = db.session.execute(db.select(Festival)).scalars().first()
         assert festival is not None
-        event_links = db.session.execute(
-            db.select(Se_produire)
-            .join(
-                Se_derouler,
-                Se_derouler.id_evenement == Se_produire.id_evenement,
-            )
-            .join(Evenement, Evenement.id_evenement == Se_produire.id_evenement)
-            .where(
-                Se_derouler.id_festival == festival.id_festival,
-                Evenement.est_public.is_(True),
-                Evenement.date_debut_evenement.is_not(None),
-            )
-        ).scalars().all()
-        artist_ids = {performance.id_groupe for performance in event_links}
-        favorite_id = db.session.execute(
-            db.select(Groupe.id_groupe).where(Groupe.id_groupe.not_in(artist_ids))
-        ).scalars().first()
-        assert artist_ids and favorite_id is not None
 
-        db.session.add(Billet(None, festival.id_festival, client_user))
-        db.session.add(Enregistrer_favoris(favorite_id, client_user))
-        db.session.add_all(
-            Preference_Groupe(group_id, client_user, 0)
-            for group_id in artist_ids
+        max_group_id = db.session.execute(
+            db.select(db.func.max(Groupe.id_groupe))
+        ).scalar() or 0
+        max_style_id = db.session.execute(
+            db.select(db.func.max(Style_musical.id_style_musical))
+        ).scalar() or 0
+        artist_id = max_group_id + 1
+        favorite_id = max_group_id + 2
+        style_id = max_style_id + 1
+
+        style = Style_musical(style_id, "Style temporaire")
+        artist = Groupe(
+            artist_id,
+            "Artiste temporaire",
+            "temporary@example.com",
+            "Description temporaire",
+            None,
+            None,
+            None,
         )
+        favorite = Groupe(
+            favorite_id,
+            "Favori temporaire",
+            "favorite@example.com",
+            "Description temporaire",
+            None,
+            None,
+            None,
+        )
+        event = Evenement(
+            None,
+            "Evenement sans pertinence",
+            datetime(2026, 12, 16, 20),
+            time(1),
+            True,
+            False,
+            True,
+            None,
+        )
+        db.session.add_all([style, artist, favorite, event])
+        db.session.flush()
+
+        event_id = event.id_evenement
+        db.session.add_all([
+            AVOIR_TYPE(artist.id_groupe, style.id_style_musical),
+            Se_derouler(event_id, festival.id_festival),
+            Se_produire(artist.id_groupe, event_id, time(20), time(21)),
+            Billet(None, festival.id_festival, client_user),
+            Enregistrer_favoris(favorite.id_groupe, client_user),
+            Preference_Style(client_user, style.id_style_musical, 0.0),
+        ])
         db.session.commit()
 
-        assert _recommander_evenements(
-            client_user,
-            db.session.execute(db.select(Festival)).scalars().all(),
-        ) == []
-
+        try:
+            results = _recommander_evenements(
+                client_user,
+                db.session.execute(db.select(Festival)).scalars().all(),
+            )
+            assert all(
+                item["evenement"].id_evenement != event_id
+                for item in results
+            )
+        finally:
+            db.session.execute(
+                db.delete(Se_produire).where(Se_produire.id_evenement == event_id)
+            )
+            db.session.execute(
+                db.delete(Se_derouler).where(Se_derouler.id_evenement == event_id)
+            )
+            db.session.execute(
+                db.delete(AVOIR_TYPE).where(
+                    AVOIR_TYPE.id_groupe.in_([artist.id_groupe])
+                )
+            )
+            db.session.execute(
+                db.delete(Billet).where(
+                    Billet.email_user == client_user,
+                    Billet.id_festival == festival.id_festival,
+                )
+            )
+            db.session.execute(
+                db.delete(Enregistrer_favoris).where(
+                    Enregistrer_favoris.email_user == client_user,
+                    Enregistrer_favoris.id_groupe == favorite.id_groupe,
+                )
+            )
+            db.session.execute(
+                db.delete(Preference_Style).where(
+                    Preference_Style.email_user == client_user,
+                    Preference_Style.id_style_musical == style.id_style_musical,
+                )
+            )
+            db.session.execute(db.delete(Evenement).where(Evenement.id_evenement == event_id))
+            db.session.execute(
+                db.delete(Groupe).where(
+                    Groupe.id_groupe.in_([artist.id_groupe, favorite.id_groupe])
+                )
+            )
+            db.session.execute(
+                db.delete(Style_musical).where(
+                    Style_musical.id_style_musical == style.id_style_musical
+                )
+            )
+            db.session.commit()
 
 def test_pre_registration_rejects_closed_event(client, client_user, monkeypatch):
     monkeypatch.setattr("app.client.routes._evenement_preinscriptible", lambda _: None)

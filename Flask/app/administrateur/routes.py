@@ -274,7 +274,6 @@ def supprimer_groupe(id_groupe):
             Enregistrer_favoris,
             AVOIR_TYPE,
             Gerer,
-            Preference_Groupe,
         )
         for association in associations_groupe:
             db.session.execute(

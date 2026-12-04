@@ -10,7 +10,6 @@ from app.models import (
     Enregistrer_favoris,
     Evenement,
     Festival,
-    Preference_Groupe,
     Preference_Style,
     Se_derouler,
     Se_produire,
@@ -36,7 +35,6 @@ def recommendation_user():
             for table in (
                 "Cache_Recommandation",
                 "Preference_Style",
-                "Preference_Groupe",
                 "Enregistrer_favoris",
                 "Billet",
                 "Utilisateur",
@@ -54,7 +52,6 @@ def recommendation_user():
             for table in (
                 "Cache_Recommandation",
                 "Preference_Style",
-                "Preference_Groupe",
                 "Enregistrer_favoris",
                 "Billet",
                 "Utilisateur",
@@ -103,13 +100,10 @@ def test_group_score_combines_styles_and_group_rating():
         3: SimpleNamespace(id_style_parent=1),
     }
 
-    assert calculer_score_groupe(group, {2: 0.5, 3: 1.5}, {}, styles) == 1.0
-    assert calculer_score_groupe(group, {2: 0.0}, {}, styles) == -1.0
-    assert calculer_score_groupe(group, {}, {7: 0}, styles) == -1.0
-    assert calculer_score_groupe(group, {}, {7: 1}, styles) == 100.0
-    assert calculer_score_groupe(group, {}, {7: -1}, styles) == 0.5
+    assert calculer_score_groupe(group, {2: 0.5, 3: 1.5}, styles) == 1.0
+    assert calculer_score_groupe(group, {2: 0.0}, styles) == -1.0
     assert calculer_score_groupe(
-        SimpleNamespace(id_groupe=8, avoir_type=[]), {}, {}, styles
+        SimpleNamespace(id_groupe=8, avoir_type=[]), {}, styles
     ) == 1.0
 
 

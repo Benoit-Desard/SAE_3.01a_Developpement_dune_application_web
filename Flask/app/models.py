@@ -304,12 +304,6 @@ class Se_preinscrire(Base):
     def __str__(self):
         return f"Se_preinscrire: {self.id_evenement} - {self.email_user}"
 
-class Planning_Client(Base):
-    __tablename__ = 'Planning_Client'
-    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
-    id_festival = Column(Integer, ForeignKey('Festival.id_festival'), primary_key=True)
-    id_evenement = Column(Integer, ForeignKey('Evenement.id_evenement'), primary_key=True)
-
 class Billet(Base):
     __tablename__ = 'Billet'
     id_billet = Column(Integer, primary_key=True, autoincrement=True)
@@ -397,20 +391,6 @@ class Preference_Style(Base):
         self.email_user = email_user
         self.id_style_musical = id_style_musical
         self.coefficient = coefficient
-
-class Preference_Groupe(Base):
-    __tablename__ = 'Preference_Groupe'
-    id_groupe = Column(Integer, ForeignKey('Groupe.id_groupe'), primary_key=True)
-    email_user = Column(Text, ForeignKey('Utilisateur.email_user'), primary_key=True)
-    note = Column(Integer)
-
-    groupe = relationship("Groupe")
-    utilisateur = relationship("Utilisateur")
-
-    def __init__(self, id_groupe, email_user, note):
-        self.id_groupe = id_groupe
-        self.email_user = email_user
-        self.note = note
 
 class Cache_Recommandation(Base):
     __tablename__ = 'Cache_Recommandation'
