@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ groupe.nom_groupe }}{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('accueil.Accueilartistes') }}" class="btn btn-outline-light me-3">
+    Retour aux groupes
+</a>
+{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <article class="card shadow-sm">
+        {% if groupe.photos_groupe %}
+        <img src="{{ groupe.photos_groupe }}"
+             class="card-img-top"
+             alt="Photo du groupe {{ groupe.nom_groupe }}"
+             style="max-height: 420px; object-fit: cover;">
+        {% endif %}
+        <div class="card-body p-4">
+            <h1 class="card-title mb-4">{{ groupe.nom_groupe }}</h1>
+
+            <section class="mb-4">
+                <h2 class="h4">À propos</h2>
+                <p>{{ groupe.description_groupe or "Aucune description renseignée." }}</p>
+            </section>
+
+            <section class="mb-4">
+                <h2 class="h4">Styles musicaux</h2>
+                {% set styles = groupe.avoir_type | selectattr("style_musical") | map(attribute="style_musical.nom_style") | list %}
+                {% if styles %}
+                <ul>
+                    {% for style in styles %}
+                    <li>{{ style }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>Aucun style musical renseigné.</p>
+                {% endif %}
+            </section>
+
+            <section class="mb-4">
+                <h2 class="h4">Membres</h2>
+                {% set membres = groupe.appartenances | selectattr("membre") | list %}
+                {% if membres %}
+                <ul>
+                    {% for appartenance in membres %}
+                    <li>
+                        {{ appartenance.membre.prenom_membre }}
+                        {{ appartenance.membre.nom_membre }}
+                        {% if appartenance.membre.instrument_membre %}
+                        — {{ appartenance.membre.instrument_membre }}
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>Aucun membre renseigné.</p>
+                {% endif %}
+            </section>
+
+            {% if groupe.email_groupe or groupe.lien_reseaux_grp or groupe.lien_videos_grp %}
+            <section>
+                <h2 class="h4">Contact et liens</h2>
+                <ul class="list-unstyled mb-0">
+                    {% if groupe.email_groupe %}
+                    <li><strong>Email :</strong> {{ groupe.email_groupe }}</li>
+                    {% endif %}
+                    {% if groupe.lien_reseaux_grp %}
+                    <li><strong>Réseaux sociaux :</strong> {{ groupe.lien_reseaux_grp }}</li>
+                    {% endif %}
+                    {% if groupe.lien_videos_grp %}
+                    <li><strong>Vidéos :</strong> {{ groupe.lien_videos_grp }}</li>
+                    {% endif %}
+                </ul>
+            </section>
+            {% endif %}
+        </div>
+    </article>
+</main>
+{% endblock %}

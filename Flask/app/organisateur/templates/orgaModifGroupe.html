@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Modifier un Groupe{% endblock %}
+{% block retour_button %}
+<a href="{{ url_for('organisateur.groupes') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="fw-bold fs-3 mb-4">Modifier le groupe</h1>
+            <div class="card p-4 shadow-sm border-0 rounded-3">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="nom_groupe" class="form-label">Nom du groupe</label>
+                        <input type="text" id="nom_groupe" name="nom_groupe" class="form-control" value="{{ groupe.nom_groupe }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email_groupe" class="form-label">Email du groupe</label>
+                        <input type="email" id="email_groupe" name="email_groupe" class="form-control" value="{{ groupe.email_groupe or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description_groupe" class="form-label">Description (140 car. max)</label>
+                        <input type="text" id="description_groupe" name="description_groupe" maxlength="140" class="form-control" value="{{ groupe.description_groupe or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="lien_reseaux_grp" class="form-label">Lien réseaux sociaux</label>
+                        <input type="text" id="lien_reseaux_grp" name="lien_reseaux_grp" class="form-control" value="{{ groupe.lien_reseaux_grp or '' }}">
+                    </div>
+                    <div class="mb-4">
+                        <label for="lien_videos_grp" class="form-label">Lien vidéos</label>
+                        <input type="text" id="lien_videos_grp" name="lien_videos_grp" class="form-control" value="{{ groupe.lien_videos_grp or '' }}">
+                    </div>
+                    <div class="mb-4">
+                        <label for="photos_groupe" class="form-label">Lien photos</label>
+                        <input type="text" id="photos_groupe" name="photos_groupe" class="form-control" value="{{ groupe.photos_groupe or '' }}">
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Enregistrer</button>
+                        <a href="{{ url_for('organisateur.groupes') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Pré-inscriptions{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <header class="mb-4">
+        <h1 class="fw-bold">Pré-inscriptions aux événements</h1>
+        <p class="text-secondary mb-0">Inscrivez-vous aux événements qui nécessitent une pré-inscription.</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'success' else ('warning' if category == 'warning' else 'danger') }}" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if evenements %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            {% for evenement in evenements %}
+                <div class="col">
+                    <article class="card h-100 shadow-sm">
+                        <div class="card-body d-flex flex-column">
+                            <h2 class="h5 card-title">{{ evenement.nom_evenement or "Événement sans nom" }}</h2>
+                            <p class="card-text mb-2">
+                                <strong>Date :</strong>
+                                {{ evenement.date_debut_evenement.strftime("%d/%m/%Y à %H:%M") }}
+                            </p>
+                            <p class="card-text mb-4">
+                                <strong>Lieu :</strong>
+                                {{ evenement.lieu.nom_lieu if evenement.lieu and evenement.lieu.nom_lieu else "Non renseigné" }}
+                            </p>
+
+                            {% if evenement.id_evenement in inscriptions %}
+                                <form method="POST" action="{{ url_for('client.annuler_preinscription', id_evenement=evenement.id_evenement) }}" class="mt-auto">
+                                    <button type="submit" class="btn btn-outline-danger">Annuler ma pré-inscription</button>
+                                </form>
+                            {% else %}
+                                <form method="POST" action="{{ url_for('client.inscrire_evenement', id_evenement=evenement.id_evenement) }}" class="mt-auto">
+                                    <button type="submit" class="btn btn-primary">Me pré-inscrire</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info" role="status">
+            Aucun événement ne nécessite actuellement de pré-inscription.
+        </div>
+    {% endif %}
+</main>
+{% endblock %}

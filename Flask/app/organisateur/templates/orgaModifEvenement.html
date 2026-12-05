@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Modifier un Événement{% endblock %}
+{% block retour_button %}
+<a href="{{ url_for('organisateur.evenements') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="fw-bold fs-3 mb-4">Modifier l'événement</h1>
+            <div class="card p-4 shadow-sm border-0 rounded-3">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="nom_evenement" class="form-label">Nom de l'événement</label>
+                        <input type="text" id="nom_evenement" name="nom_evenement" class="form-control" value="{{ evenement.nom_evenement }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="date_debut_evenement" class="form-label">Date et heure de début</label>
+                        <input type="datetime-local" id="date_debut_evenement" name="date_debut_evenement" class="form-control"
+                               value="{{ evenement.date_debut_evenement.strftime('%Y-%m-%dT%H:%M') if evenement.date_debut_evenement else '' }}">
+                        <div class="form-text">Programmation autorisée de 08:00 à 04:00 le lendemain. L'événement doit finir au plus tard à 04:00.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="duree" class="form-label">Durée (HH:MM)</label>
+                        <input type="time" id="duree" name="duree" class="form-control"
+                               value="{{ evenement.duree.strftime('%H:%M') if evenement.duree else '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_lieu" class="form-label">Lieu</label>
+                        <select id="id_lieu" name="id_lieu" class="form-select">
+                            <option value="">-- Aucun --</option>
+                            {% for l in lieux %}
+                                <option value="{{ l.id_lieu }}" {% if l.id_lieu == evenement.id_lieu %}selected{% endif %}>{{ l.nom_lieu }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="est_gratuit" name="est_gratuit" class="form-check-input" {% if evenement.est_gratuit %}checked{% endif %}>
+                        <label for="est_gratuit" class="form-check-label">Gratuit</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input type="checkbox" id="necessite_preinscription" name="necessite_preinscription" class="form-check-input" {% if evenement.necessite_preinscription %}checked{% endif %}>
+                        <label for="necessite_preinscription" class="form-check-label">Pré-inscription obligatoire</label>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input type="checkbox" id="est_public" name="est_public" class="form-check-input" {% if evenement.est_public %}checked{% endif %}>
+                        <label for="est_public" class="form-check-label">Ouvert au public</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Enregistrer</button>
+                        <a href="{{ url_for('organisateur.evenements') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

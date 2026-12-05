@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-5">
+                <h1 class="text-center fst-italic mb-4">Connexion</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div role="alert">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        <form method="post" action="{{ url_for('auth.connexion') }}" class="p-4 border rounded shadow-sm">
+            {{ form.hidden_tag() }}
+            {% for field in (form.email_user, form.mdp_user) %}
+                {% if field.errors %}
+                    <div class="alert alert-danger">
+                        {% for error in field.errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <div class="mb-3">
+                    {{ field.label(class_="form-label") }}
+                    {{ field(class_="form-control", required=true) }}
+                </div>
+            {% endfor %}
+            <div class="form-check mb-3">
+                {{ form.souvenirUser(class="form-check-input") }}
+                {{ form.souvenirUser.label(class="form-check-label") }}
+            </div>
+            <div class="text-center">
+                <button class="btn btn-info" type="submit" style="width: 100%;">Se connecter</button>
+            </div>
+        </form>
+            </div>
+        </div>
+    </main>
+{% endblock %}

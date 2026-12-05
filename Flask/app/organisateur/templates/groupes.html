@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Administration des Groupes{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">Administration des Groupes</h1>
+        <p class="text-secondary fw-medium small mb-0">
+            Festival : <strong>{{ festival_actif.nom_festival }}</strong>
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Groupes associés à ce festival</h2>
+                <div id="liste-groupes-actuels" class="liste-groupes-actuels">
+                    {% for g in groupes %}
+                        <div class="groupe-item row align-items-center p-2 mb-2 mx-0 border rounded-2">
+                            <div class="col-4 text-truncate">
+                                <span class="fw-semibold">{{ g.nom_groupe }}</span>
+                                {% if g.email_groupe %}<div class="text-muted small">{{ g.email_groupe }}</div>{% endif %}
+                            </div>
+                            <div class="col-3 text-center">
+                                <span class="text-secondary small text-truncate d-block">{{ g.description_groupe or '' }}</span>
+                            </div>
+                            <div class="col-5 text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="{{ url_for('organisateur.modifierGroupe', id_groupe=g.id_groupe) }}" class="btn btn-sm btn-outline-primary">
+                                        Modifier
+                                    </a>
+                                    <form action="{{ url_for('organisateur.supprimerGroupe', id_groupe=g.id_groupe) }}"
+                                          method="POST"
+                                          class="m-0"
+                                          onsubmit="return confirm('Retirer « {{ g.nom_groupe }} » de ce festival ? (Le groupe ne sera pas supprimé de la base.)');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Retirer du festival</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun groupe associé à ce festival.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Créer un groupe et désigner son représentant' if representant else 'Ajouter un Groupe' }}{% endblock %}
+{% block retour_button %}
+<a href="{{ url_for('administrateur.administrateur_utilisateurs' if representant else 'administrateur.administrateur_groupes') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="fw-bold fs-3 mb-4">{{ 'Créer un groupe' if representant else 'Ajouter un groupe' }}</h1>
+            {% if representant %}
+                <p class="text-secondary">Le compte {{ representant.email_user }} deviendra le représentant de ce groupe.</p>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="card p-4 shadow-sm border-0 rounded-3">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="nom_groupe" class="form-label">Nom du groupe</label>
+                        <input type="text" id="nom_groupe" name="nom_groupe" class="form-control" value="{{ nom_saisi or '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email_groupe" class="form-label">Email du groupe</label>
+                        <input type="email" id="email_groupe" name="email_groupe" class="form-control" value="{{ email_saisi or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description_groupe" class="form-label">Description (140 car. max)</label>
+                        <input type="text" id="description_groupe" name="description_groupe" maxlength="140" class="form-control" value="{{ description_saisie or '' }}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="lien_reseaux_grp" class="form-label">Lien réseaux sociaux</label>
+                        <input type="text" id="lien_reseaux_grp" name="lien_reseaux_grp" class="form-control" value="{{ reseaux_saisis or '' }}">
+                    </div>
+                    <div class="mb-4">
+                        <label for="lien_videos_grp" class="form-label">Lien vidéos</label>
+                        <input type="text" id="lien_videos_grp" name="lien_videos_grp" class="form-control" value="{{ videos_saisies or '' }}">
+                    </div>
+                    <div class="mb-4">
+                        <label for="photos_groupe" class="form-label">Lien photos</label>
+                        <input type="text" id="photos_groupe" name="photos_groupe" class="form-control" value="{{ photos_saisies or '' }}">
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Enregistrer</button>
+                        <a href="{{ url_for('administrateur.administrateur_utilisateurs' if representant else 'administrateur.administrateur_groupes') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

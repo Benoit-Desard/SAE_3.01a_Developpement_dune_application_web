@@ -1,0 +1,160 @@
+body {
+    min-height: 100vh;
+    background-image: url("../images/FondAccueil.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.page-arrow {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1000;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.containerStylee {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.containerStylee .btnStylee {
+  position: relative;
+  width: 100%;
+  height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.containerStylee .btnStylee a,
+.containerStylee .btnStylee button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 15px 15px rgba(0, 0, 0, 0.3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 30px;
+  padding: 10px;
+  letter-spacing: 1px;
+  text-decoration: none;
+  overflow: hidden;
+  color: #000000;
+  font-weight: 400;
+  z-index: 1;
+  transition: 0.5s;
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+
+.containerStylee .btnStylee button {
+  border-left: none;
+  border-right: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.containerStylee .btnStylee:hover a,
+.containerStylee .btnStylee:hover button {
+  letter-spacing: 3px;
+}
+
+.containerStylee .btnStylee a::before,
+.containerStylee .btnStylee button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.15), transparent);
+  transform: skewX(45deg) translate(0);
+  transition: 0.5s;
+  filter: blur(0px);
+}
+
+.containerStylee .btnStylee:hover a::before,
+.containerStylee .btnStylee:hover button::before {
+  transform: skewX(45deg) translate(200px);
+}
+
+.containerStylee .btnStylee::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: -5px;
+  width: 30px;
+  height: 10px;
+  background: #f00;
+  border-radius: 10px;
+  transition: 0.5s;
+  transition-delay: 0.2s;
+}
+
+.containerStylee .btnStylee:hover::before {
+  bottom: 0;
+  height: 50%;
+  width: 80%;
+  border-radius: 30px;
+}
+
+.containerStylee .btnStylee::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -5px;
+  width: 30px;
+  height: 10px;
+  background: #f00;
+  border-radius: 10px;
+  transition: 0.5s;
+  transition-delay: 0.2s;
+}
+
+.containerStylee .btnStylee:hover::after {
+  top: 0;
+  height: 50%;
+  width: 80%;
+  border-radius: 30px;
+}
+
+.btn-favoris {
+  --couleur-rgb: 255, 215, 75;
+}
+
+.btn-blue {
+  --couleur-rgb: 0, 163, 255;
+}
+
+.btn-deconnexion {
+  --couleur-rgb: 255, 75, 75;
+}
+
+.btn-vert{
+  --couleur-rgb: 14, 240, 2;
+}
+
+.containerStylee .btnStylee::before,
+.containerStylee .btnStylee::after {
+  background: rgb(var(--couleur-rgb));
+  box-shadow: 0 0 5px rgb(var(--couleur-rgb)),
+              0 0 15px rgb(var(--couleur-rgb)),
+              0 0 30px rgb(var(--couleur-rgb)),
+              0 0 60px rgb(var(--couleur-rgb));
+}

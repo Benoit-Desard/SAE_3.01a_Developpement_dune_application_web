@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un Lieu{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('administrateur.administrateur_lieux') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <h1 class="fw-bold fs-3 mb-4">Ajouter un lieu</h1>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="card p-4 shadow-sm border-0 rounded-3">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="nom_lieu" class="form-label">Nom du lieu</label>
+                        <input type="text" id="nom_lieu" name="nom_lieu" class="form-control" value="{{ nom_lieu or '' }}" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="jauge_max" class="form-label">Jauge maximale de personnes</label>
+                        <input type="number" id="jauge_max" name="jauge_max" class="form-control" min="0" value="{{ jauge_max or '' }}" required>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Enregistrer</button>
+                        <a href="{{ url_for('administrateur.administrateur_lieux') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Administration des Billets{% endblock %}
+
+{% block retour_button %}
+<a href="{{ url_for('organisateur.accueil') }}" class="btn btn-outline-light d-flex align-items-center gap-2 text-decoration-none me-2">
+    <i class="bi bi-arrow-left"></i> Retour
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">Administration des Billets</h1>
+        <p class="text-muted small mb-0">Gestion des billets pour le festival</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <form action="{{ url_for('organisateur.billets') }}" method="POST">
+                    <div class="mb-3">
+                        <label for="prix-billet" class="form-label fw-semibold text-secondary">Prix actuel du billet d'entrée :</label>
+                        <p class="fs-4 fw-bold mb-3">{{ festival_actif.prixBillet }} €</p>
+                        <label for="prix-billet" class="form-label fw-semibold text-secondary">Nouveau prix :</label>
+                        <div class="input-group">
+                            <input type="number" id="prix-billet" name="prixBillet" class="form-control"
+                                   placeholder="Saisir le nouveau prix" min="0" step="0.01" required>
+                            <span class="input-group-text">€</span>
+                            <button type="submit" class="btn btn-outline-danger">Changer</button>
+                        </div>
+                    </div>
+                </form>
+
+                <hr>
+                <div class="mb-3">
+                    <label for="recherche-billet" class="form-label fw-semibold text-secondary">Rechercher un billet :</label>
+                    <input type="text" id="recherche-billet" class="form-control"
+                           placeholder="Rechercher par adresse e-mail ou numéro..." autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-3 shadow-sm border-0 rounded-3">
+                <h2 class="fs-5 fw-semibold text-dark mb-3">Billets enregistrés pour ce festival</h2>
+                <div id="liste-billets-actuels" class="liste-billets-actuels">
+                    {% for b in billets %}
+                        <div class="billet-item row align-items-center p-2 mb-2 mx-0 border rounded-2">
+                            <div class="col-8 text-truncate">
+                                <span class="fw-semibold">Billet n°{{ b.id_billet }}</span>
+                                {% if b.email_user %}<div class="text-muted small">{{ b.email_user }}</div>{% endif %}
+                            </div>
+                            <div class="col-4 text-end">
+                                <form action="{{ url_for('organisateur.supprimerBillet', id_billet=b.id_billet) }}" method="POST" class="m-0" onsubmit="return confirm('Voulez-vous vraiment supprimer ce billet ?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-0">Aucun billet enregistré.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const inputRecherche = document.getElementById("recherche-billet");
+    const items = document.querySelectorAll("#liste-billets-actuels .billet-item");
+    if (inputRecherche) {
+        inputRecherche.addEventListener("input", function() {
+            const filtre = inputRecherche.value.toLowerCase().trim();
+            items.forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(filtre) ? "" : "none";
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
